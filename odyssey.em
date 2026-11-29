@@ -2150,36 +2150,6 @@ void brain_fetch_routine(int64 data) {
     g_bf_done = true;
 }
 
-const std::string GATE_URL = "https://odyssey-live.odyssey-live-worker.workers.dev/access?user=";
-const std::string DISCORD_INVITE = "discord.gg/97FwtHwaJr";
-int64 g_gate = 0;
-int64 g_gate_t = -1000000;
-std::string g_gate_user = "";
-
-bool gate_ok() { return g_gate == 1; }
-
-void gate_routine(int64 data) {
-    sleep_us(300000);
-    int64 now = get_tickcount64();
-    int64 every = g_gate == 1 ? 300000 : 10000;
-    if (now - g_gate_t < every) return;
-    g_gate_t = now;
-    std::string u = get_username();
-    if (u.size() == 0) return;
-    g_gate_user = u;
-    std::string q = "";
-    for (int64 i = 0; i < u.size(); i++) {
-        int64 c = static_cast<int64>(u[i]) & 0xFF;
-        bool safe = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 46 || c == 95;
-        q += safe ? chr(c) : std::format("%{:02X}", c);
-    }
-    http_response_t r = http_get(GATE_URL + q, 6000);
-    if (r.status == 0 || !r.ok()) { if (g_gate != 1) g_gate = 3; return; }
-    bool ok = r.body.find("\"ok\":true") >= 0;
-    if (ok && g_gate != 1) println("[odyssey] access verified for " + u);
-    g_gate = ok ? 1 : 2;
-}
-
 const int64 ASV_BOOL = 5;
 std::vector<std::string> MX_COL = {"bShowDevSettingsTab", "bAprilFoolsRankedIcons", "bAprilFoolsPlaylistImages"};
 std::vector<std::string> MX_KEY = {"mx_dev", "mx_veg", "mx_pig"};
@@ -2558,11 +2528,6 @@ void bot_frame() {
 }
 
 void bot_routine(int64 data) {
-    if (!gate_ok()) {
-        if (g_bot_active) { ov_release(); g_bot_active = false; }
-        sleep_us(20000);
-        return;
-    }
     int64 t0 = now_ms();
     while (now_ms() - t0 < 12) {
         try { bot_frame(); } catch (...) { dbg_err = "bot: exception"; }
@@ -2743,8 +2708,9 @@ std::string json_str(const std::string& s) {
 void live_collect(int64 now) {
     if (now - g_live_collect_t < 1000) return;
     g_live_collect_t = now;
+    if (!S("live_on")) { g_live_m.lock(); g_live_payload = ""; g_live_state = ""; g_live_m.unlock(); return; }
     std::string user = get_username();
-    if (!S("live_on") || user.size() == 0) { g_live_m.lock(); g_live_payload = ""; g_live_state = ""; g_live_m.unlock(); return; }
+    if (user.size() == 0) return;
     std::string state = "menu";
     std::string extra = "";
     if (valid_ptr(g_ge) && valid_ptr(g_car)) {
@@ -2777,7 +2743,7 @@ void live_collect(int64 now) {
 
 void live_routine(int64 data) {
     sleep_us(200000);
-    if (LIVE_URL.size() == 0) return;
+    if (!S("live_on") || LIVE_URL.size() == 0) return;
     int64 now = get_tickcount64();
     g_live_m.lock();
     std::string p = g_live_payload; std::string st = g_live_state;
@@ -4056,23 +4022,6 @@ void draw_attach_warning() {
     tf(a, x + 12.0, y + 6.0, M_WARN, g_f_semi);
     tf(b, x + 12.0, y + 24.0, M_SUB, g_f_small);
 }
-void draw_gate_lock() {
-    std::string a = "odyssey: checking access...";
-    std::string b = "one moment";
-    if (g_gate == 2) {
-        a = "odyssey is locked: verify in our Discord first";
-        b = "join " + DISCORD_INVITE + "  >  #verify  >  /verify " + (g_gate_user.size() > 0 ? g_gate_user : "<your perception name>") + "   (unlocks within 10 s)";
-    } else if (g_gate == 3) {
-        a = "odyssey can't reach the access server";
-        b = "allow network access for odyssey in Perception, retrying every 10 s";
-    }
-    float64 w = max(tfw(a, g_f_semi), tfw(b, g_f_small)) + 28.0;
-    float64 x = (SW / g_us - w) * 0.5; float64 y = 60.0;
-    od_panel(x, y, w, 48.0, 1.0);
-    acc_bar(x, y, 2.0, 48.0, 1.0);
-    tf(a, x + 14.0, y + 7.0, g_gate == 0 ? M_SUB : M_WARN, g_f_semi);
-    tf(b, x + 14.0, y + 26.0, M_SUB, g_f_small);
-}
 void draw_watermark() {
     if (!S("wm_on")) return;
     std::string st = g_attached ? (valid_ptr(g_ge) ? "in match" : "menu") : "no game";
@@ -4710,19 +4659,17 @@ void od_tick(int64 data) {
     else g_open = clamp(g_open - g_dt * 8.0, 0.0, 1.0);
     set_capture(g_menu);
     int64 t0 = get_tickcount64();
-    bool unlocked = gate_ok();
-    if (!unlocked) g_menu = false;
-    if (g_attached && !g_panic && unlocked) {
+    if (g_attached && !g_panic) {
         try { frame_world(now); } catch (...) { dbg_err = "frame: exception"; }
     }
-    if (!g_panic && unlocked) { try { draw_stage(); } catch (...) { dbg_err = "stage: exception"; } }
-    if (!g_panic && unlocked) { ui_begin(); try { draw_debug(now); } catch (...) { dbg_err = "debug: exception"; } ui_end(); }
+    if (!g_panic) { try { draw_stage(); } catch (...) { dbg_err = "stage: exception"; } }
+    if (!g_panic) { ui_begin(); try { draw_debug(now); } catch (...) { dbg_err = "debug: exception"; } ui_end(); }
     g_draw_ms = g_draw_ms * 0.9 + static_cast<float64>(get_tickcount64() - t0) * 0.1;
     ui_begin();
-    if (!g_panic) { draw_watermark(); if (unlocked) draw_keybinds(); }
-    if (unlocked) draw_attach_warning(); else draw_gate_lock();
+    if (!g_panic) { draw_watermark(); draw_keybinds(); }
+    draw_attach_warning();
     draw_toasts();
-    if (unlocked) draw_menu();
+    draw_menu();
     ui_end();
 }
 
@@ -4743,7 +4690,6 @@ void od_attach(int64 data) {
         g_attach_msg = "game closed, waiting for it to start again";
         return;
     }
-    if (!gate_ok()) return;
     try { fp_service(now); } catch (...) { g_fp_status = "free play lab: exception"; }
     if (now - g_ptr_t < 200) return;
     g_ptr_t = now;
@@ -4775,7 +4721,6 @@ int64 main() {
     register_routine(reinterpret_cast<int64>(bot_routine), 0);
     g_bf_routine = register_routine(reinterpret_cast<int64>(brain_fetch_routine), 0);
     register_routine(reinterpret_cast<int64>(live_routine), 0);
-    register_routine(reinterpret_cast<int64>(gate_routine), 0);
     toast("odyssey loaded  |  insert for the menu");
     println("[odyssey] v0.8 loaded - INSERT opens the menu");
     return 1;

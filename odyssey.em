@@ -92,7 +92,7 @@ void init_settings() {
     def("rc_on", 1.0); def("rc_always", 0.0); def("rc_key", 18.0); defr("rc_gain", 1.0, 0.3, 2.5);
     def("wd_on", 0.0); def("wd_key", 5.0); defr("wd_lead", 45.0, 10.0, 120.0);
     def("bt_marker", 1.0);
-    def_col("ui_acc", 0.58, 0.47, 1.0, 1.0); def("ui_rainbow", 0.0); def("mmr_on", 1.0); def("mmr_tab", 1.0); def("mmr_cars", 0.0); def("ui_scale", -1.0); def("wm_on", 1.0); def("kb_on", 1.0); def("kb_x", 0.8); def("kb_y", 6.0);
+    def_col("ui_acc", 0.58, 0.47, 1.0, 1.0); def("ui_rainbow", 0.0); def("mmr_on", 1.0); def("mx_dev", 0.0); def("mx_veg", 0.0); def("mx_pig", 0.0); def("stage_on", 1.0); def("mc_on", 0.0); def("fp_speed", 0.0); defr("fp_speed_v", 0.4, 0.05, 3.0); def("fp_speed_key", 0.0); def("fp_bgrav", 0.0); defr("fp_bgrav_v", 0.3, -2.0, 5.0); def("fp_cgrav", 0.0); defr("fp_cgrav_v", 0.5, -2.0, 5.0); def("fp_freeze", 0.0); def("fp_freeze_key", 70.0); defr("mc_fov", 125.0, 30.0, 170.0); defr("mc_dist", 320.0, 50.0, 3000.0); defr("mc_height", 110.0, 0.0, 2000.0); defr("mc_angle", -4.0, -89.0, 89.0); def("mmr_tab", 1.0); def("mmr_cars", 0.0); def("ui_scale", -1.0); def("wm_on", 1.0); def("kb_on", 1.0); def("kb_x", 0.8); def("kb_y", 6.0);
     def("nn_on", 1.0); def("nn_key", 86.0); def("nn_toggle", 0.0); def("nn_brain", -1.0); def("nn_mirror", 0.0); def("nn_ghost", 1.0); def("nn_hud", 1.0); def("nn_hold", 1.0); defr("nn_smooth", 6.0, 0.0, 10.0); defr("nn_hold_land", 0.3, 0.2, 1.2); defr("nn_hold_ball", 0.3, 0.1, 1.0); defr("nn_hold_near", 120.0, 50.0, 400.0);
     def("sg_pitch", -1.0); def("sg_yaw", 1.0); def("sg_roll", -1.0);
     def("dbg", 0.0);
@@ -2086,6 +2086,297 @@ void brain_fetch_routine(int64 data) {
     g_bf_done = true;
 }
 
+const int64 ASV_BOOL = 5;
+std::vector<std::string> MX_COL = {"bShowDevSettingsTab", "bAprilFoolsRankedIcons", "bAprilFoolsPlaylistImages"};
+std::vector<std::string> MX_KEY = {"mx_dev", "mx_veg", "mx_pig"};
+std::vector<int64> g_mx_idx = {-1, -1, -1};
+std::vector<int64> g_mx_orig = {-1, -1, -1};
+uint64 g_mx_store = 0;
+int64 g_mx_table = -1;
+int64 g_mx_t = 0;
+int64 g_mx_scan_t = -100000;
+std::string g_mx_status = "";
+
+uint64 mx_vals() {
+    if (!valid_ptr(g_mx_store) || g_mx_table < 0) return 0;
+    uint64 gn = g_g.ru64(g_base + RVA_GNAMES);
+    if (name_of(gn, g_g.r32(g_g.ru64(g_mx_store + O_CLASS) + O_NAME)) != "GFxDataStore_X") return 0;
+    if (g_mx_table >= g_g.r32(g_mx_store + 0x78)) return 0;
+    uint64 T = g_g.ru64(g_mx_store + 0x70) + static_cast<uint64>(g_mx_table) * 0x80;
+    if (name_of(gn, g_g.r32(T)) != "UIConfig" || g_g.r32(T + 0x20) < 1) return 0;
+    uint64 v = g_g.ru64(g_g.ru64(T + 0x18));
+    return valid_ptr(v) ? v : 0;
+}
+
+bool mx_find() {
+    g_mx_store = 0; g_mx_table = -1;
+    uint64 gn = g_g.ru64(g_base + RVA_GNAMES);
+    uint64 go = g_g.ru64(g_base + RVA_GOBJECTS);
+    int32 no = g_g.r32(g_base + RVA_GOBJECTS + 8);
+    if (!valid_ptr(gn) || !valid_ptr(go) || no <= 0 || no > 2000000) return false;
+    std::vector<uint64> ob = g_g.read_pointer_array(go, no, 0);
+    std::unordered_map<uint64, bool> is_store;
+    for (int64 i = 0; i < no; i++) {
+        uint64 o = ob[i];
+        if (!valid_ptr(o)) continue;
+        uint64 c = g_g.ru64(o + O_CLASS);
+        if (!is_store.contains(c)) is_store[c] = name_of(gn, g_g.r32(c + O_NAME)) == "GFxDataStore_X";
+        if (!is_store[c]) continue;
+        int32 nt = g_g.r32(o + 0x78);
+        if (nt <= 0 || nt > 2000) continue;
+        uint64 tb = g_g.ru64(o + 0x70);
+        for (int64 t = 0; t < nt; t++) {
+            uint64 T = tb + static_cast<uint64>(t) * 0x80;
+            if (name_of(gn, g_g.r32(T)) != "UIConfig") continue;
+            uint64 cols = g_g.ru64(T + 8);
+            int32 nc = g_g.r32(T + 0x10);
+            for (int64 k = 0; k < MX_COL.size(); k++) {
+                g_mx_idx[k] = -1;
+                for (int64 j = 0; j < nc && j < 256; j++) {
+                    if (g_g.ru8(cols + static_cast<uint64>(j) * 0xC) != ASV_BOOL) continue;
+                    if (name_of(gn, g_g.r32(cols + static_cast<uint64>(j) * 0xC + 4)) == MX_COL[k]) { g_mx_idx[k] = j; break; }
+                }
+            }
+            g_mx_store = o; g_mx_table = t;
+            return true;
+        }
+    }
+    return false;
+}
+
+void mx_set(uint64 vals, int64 k, bool on) {
+    uint64 a = vals + static_cast<uint64>(g_mx_idx[k]) * 0x28;
+    if (g_g.ru8(a) != ASV_BOOL) return;
+    uint32 v = g_g.ru32(a + 4);
+    bool cur = (v & 1) != 0;
+    if (cur != on) g_g.wu32(a + 4, on ? (v | 1) : (v & 0xFFFFFFFE));
+}
+
+void mx_service(int64 now) {
+    if (now - g_mx_t < 1000) return;
+    g_mx_t = now;
+    bool any = false;
+    for (int64 k = 0; k < MX_KEY.size(); k++) if (S(MX_KEY[k]) || g_mx_orig[k] >= 0) any = true;
+    if (!any) { g_mx_status = ""; return; }
+    uint64 vals = mx_vals();
+    if (vals == 0) {
+        if (now - g_mx_scan_t < 10000) return;
+        g_mx_scan_t = now;
+        for (int64 k = 0; k < g_mx_orig.size(); k++) g_mx_orig[k] = -1;
+        if (!mx_find()) { g_mx_status = "menu data not found yet"; return; }
+        vals = mx_vals();
+        if (vals == 0) { g_mx_status = "menu data not ready"; return; }
+    }
+    int64 live = 0;
+    for (int64 k = 0; k < MX_KEY.size(); k++) {
+        if (g_mx_idx[k] < 0) continue;
+        uint64 a = vals + static_cast<uint64>(g_mx_idx[k]) * 0x28;
+        bool cur = (g_g.ru32(a + 4) & 1) != 0;
+        if (S(MX_KEY[k])) {
+            if (g_mx_orig[k] < 0) g_mx_orig[k] = cur ? 1 : 0;
+            mx_set(vals, k, true);
+            live++;
+        } else if (g_mx_orig[k] >= 0) {
+            mx_set(vals, k, g_mx_orig[k] == 1);
+            g_mx_orig[k] = -1;
+        }
+    }
+    g_mx_status = live > 0 ? std::format("{} active, reopen the menu page to see it", live) : "";
+}
+
+void mx_restore() {
+    uint64 vals = mx_vals();
+    if (vals == 0) return;
+    for (int64 k = 0; k < MX_KEY.size(); k++) {
+        if (g_mx_idx[k] < 0 || g_mx_orig[k] < 0) continue;
+        mx_set(vals, k, g_mx_orig[k] == 1);
+        g_mx_orig[k] = -1;
+    }
+}
+
+const uint64 CAM_LIMITS = 0x6f0;
+const uint64 CAM_SETTINGS_ACTOR = 0x7d8;
+const uint64 CSA_PROFILE = 0x278;
+std::vector<uint64> MC_LIM = {0x6f0, 0x6fc, 0x708, 0x714};
+std::vector<uint64> MC_VAL = {0x0, 0x4, 0x8, 0xc};
+std::vector<std::string> MC_KEY = {"mc_fov", "mc_height", "mc_angle", "mc_dist"};
+std::vector<float64> MC_WIDE_LO = {30.0, 0.0, -89.0, 50.0};
+std::vector<float64> MC_WIDE_HI = {170.0, 2000.0, 89.0, 3000.0};
+uint64 g_mc_cam = 0;
+uint64 g_mc_csa = 0;
+std::vector<float64> g_mc_orig_val = {0.0, 0.0, 0.0, 0.0};
+std::vector<float64> g_mc_orig_lo = {0.0, 0.0, 0.0, 0.0};
+std::vector<float64> g_mc_orig_hi = {0.0, 0.0, 0.0, 0.0};
+bool g_mc_saved = false;
+int64 g_mc_t = 0;
+
+void mc_restore() {
+    if (!g_mc_saved) return;
+    if (valid_ptr(g_mc_cam) && valid_ptr(g_mc_csa) && g_g.ru64(g_mc_cam + CAM_SETTINGS_ACTOR) == g_mc_csa) {
+        for (int64 i = 0; i < 4; i++) {
+            g_g.wf32(g_mc_csa + CSA_PROFILE + MC_VAL[i], static_cast<float32>(g_mc_orig_val[i]));
+            g_g.wf32(g_mc_cam + MC_LIM[i], static_cast<float32>(g_mc_orig_lo[i]));
+            g_g.wf32(g_mc_cam + MC_LIM[i] + 4, static_cast<float32>(g_mc_orig_hi[i]));
+        }
+    }
+    g_mc_saved = false; g_mc_cam = 0; g_mc_csa = 0;
+}
+
+void mc_service(int64 now) {
+    if (now - g_mc_t < 250) return;
+    g_mc_t = now;
+    if (!S("mc_on")) { mc_restore(); return; }
+    uint64 cam = g_cam;
+    if (!valid_ptr(cam)) return;
+    uint64 csa = g_g.ru64(cam + CAM_SETTINGS_ACTOR);
+    if (!valid_ptr(csa)) return;
+    if (g_mc_saved && (cam != g_mc_cam || csa != g_mc_csa)) { g_mc_saved = false; }
+    if (!g_mc_saved) {
+        for (int64 i = 0; i < 4; i++) {
+            g_mc_orig_val[i] = g_g.rf32(csa + CSA_PROFILE + MC_VAL[i]);
+            g_mc_orig_lo[i] = g_g.rf32(cam + MC_LIM[i]);
+            g_mc_orig_hi[i] = g_g.rf32(cam + MC_LIM[i] + 4);
+        }
+        if (g_mc_orig_hi[0] < 1.0 || g_mc_orig_hi[0] > 179.0) return;
+        g_mc_cam = cam; g_mc_csa = csa; g_mc_saved = true;
+    }
+    for (int64 i = 0; i < 4; i++) {
+        g_g.wf32(cam + MC_LIM[i], static_cast<float32>(MC_WIDE_LO[i]));
+        g_g.wf32(cam + MC_LIM[i] + 4, static_cast<float32>(MC_WIDE_HI[i]));
+        float64 want = clamp(gv(MC_KEY[i]), MC_WIDE_LO[i], MC_WIDE_HI[i]);
+        if (abs(g_g.rf32(csa + CSA_PROFILE + MC_VAL[i]) - want) > 0.01) g_g.wf32(csa + CSA_PROFILE + MC_VAL[i], static_cast<float32>(want));
+    }
+}
+
+const uint64 ACT_WORLDINFO = 0x130;
+const uint64 WI_TIMEDIL = 0x548;
+const uint64 WI_FLAGS = 0x3e8;
+const uint32 WI_PLAYERSONLY = 0x200;
+const uint64 WI_NETMODE = 0x5d8;
+const uint64 PAWN_GRAVSCALE = 0x518;
+uint64 g_fp_wi = 0;
+uint64 g_fp_ball = 0;
+uint64 g_fp_car = 0;
+bool g_fp_speed_set = false;
+bool g_fp_bg_set = false;
+bool g_fp_cg_set = false;
+bool g_fp_frozen = false;
+bool g_fp_freeze_on = false;
+bool g_fp_prev_fk = false;
+int64 g_fp_t = 0;
+std::string g_fp_status = "";
+std::unordered_map<uint64, bool> g_fp_is_fpcar;
+
+void fp_release() {
+    if (valid_ptr(g_fp_wi)) {
+        if (g_fp_speed_set) g_g.wf32(g_fp_wi + WI_TIMEDIL, 1.0f);
+        if (g_fp_frozen) g_g.wu32(g_fp_wi + WI_FLAGS, g_g.ru32(g_fp_wi + WI_FLAGS) & ~WI_PLAYERSONLY);
+    }
+    if (g_fp_bg_set && valid_ptr(g_fp_ball)) g_g.wf32(g_fp_ball + PAWN_GRAVSCALE, 1.0f);
+    if (g_fp_cg_set && valid_ptr(g_fp_car)) g_g.wf32(g_fp_car + PAWN_GRAVSCALE, 1.0f);
+    g_fp_speed_set = false; g_fp_bg_set = false; g_fp_cg_set = false; g_fp_frozen = false; g_fp_freeze_on = false;
+    g_fp_wi = 0; g_fp_ball = 0; g_fp_car = 0;
+}
+
+bool fp_in_freeplay() {
+    if (!valid_ptr(g_car) || !valid_ptr(g_ge)) return false;
+    uint64 c = g_g.ru64(g_car + O_CLASS);
+    if (!g_fp_is_fpcar.contains(c)) g_fp_is_fpcar[c] = name_of(g_g.ru64(g_base + RVA_GNAMES), g_g.r32(c + O_NAME)) == "Car_Freeplay_TA";
+    if (!g_fp_is_fpcar[c]) return false;
+    uint64 wi = g_g.ru64(g_car + ACT_WORLDINFO);
+    return valid_ptr(wi) && g_g.ru8(wi + WI_NETMODE) == 0;
+}
+
+void fp_service(int64 now) {
+    if (now - g_fp_t < 30) return;
+    g_fp_t = now;
+    bool want = S("fp_speed") || S("fp_bgrav") || S("fp_cgrav") || S("fp_freeze");
+    bool fk = false;
+    int64 kc = static_cast<int64>(gv("fp_freeze_key"));
+    if (S("fp_freeze") && kc > 0) fk = key_raw_down(kc);
+    bool edge = fk && !g_fp_prev_fk;
+    g_fp_prev_fk = fk;
+    if (!want) { fp_release(); g_fp_status = ""; return; }
+    if (!fp_in_freeplay()) { fp_release(); g_fp_status = "free play only, waiting for free play"; return; }
+    uint64 wi = g_g.ru64(g_car + ACT_WORLDINFO);
+    uint64 ball = 0;
+    if (g_g.r32(g_ge + GE_BALLS + 8) > 0) ball = g_g.ru64(g_g.ru64(g_ge + GE_BALLS));
+    if (wi != g_fp_wi || g_car != g_fp_car || ball != g_fp_ball) { fp_release(); g_fp_wi = wi; g_fp_car = g_car; g_fp_ball = ball; }
+
+    if (S("fp_speed")) {
+        bool hold = static_cast<int64>(gv("fp_speed_key")) > 0;
+        bool active = !hold || key_raw_down(static_cast<int64>(gv("fp_speed_key")));
+        float32 sp = static_cast<float32>(active ? clamp(gv("fp_speed_v"), 0.05, 3.0) : 1.0);
+        if (abs(g_g.rf32(wi + WI_TIMEDIL) - sp) > 0.001) g_g.wf32(wi + WI_TIMEDIL, sp);
+        g_fp_speed_set = true;
+    } else if (g_fp_speed_set) { g_g.wf32(wi + WI_TIMEDIL, 1.0f); g_fp_speed_set = false; }
+
+    if (S("fp_bgrav") && valid_ptr(ball)) {
+        float32 g = static_cast<float32>(clamp(gv("fp_bgrav_v"), -2.0, 5.0));
+        if (abs(g_g.rf32(ball + PAWN_GRAVSCALE) - g) > 0.001) g_g.wf32(ball + PAWN_GRAVSCALE, g);
+        g_fp_bg_set = true;
+    } else if (g_fp_bg_set) { if (valid_ptr(ball)) g_g.wf32(ball + PAWN_GRAVSCALE, 1.0f); g_fp_bg_set = false; }
+
+    if (S("fp_cgrav")) {
+        float32 g = static_cast<float32>(clamp(gv("fp_cgrav_v"), -2.0, 5.0));
+        if (abs(g_g.rf32(g_car + PAWN_GRAVSCALE) - g) > 0.001) g_g.wf32(g_car + PAWN_GRAVSCALE, g);
+        g_fp_cg_set = true;
+    } else if (g_fp_cg_set) { g_g.wf32(g_car + PAWN_GRAVSCALE, 1.0f); g_fp_cg_set = false; }
+
+    if (S("fp_freeze")) {
+        if (edge) g_fp_freeze_on = !g_fp_freeze_on;
+    } else g_fp_freeze_on = false;
+    uint32 fl = g_g.ru32(wi + WI_FLAGS);
+    bool is_frozen = (fl & WI_PLAYERSONLY) != 0;
+    if (g_fp_freeze_on && !is_frozen) { g_g.wu32(wi + WI_FLAGS, fl | WI_PLAYERSONLY); g_fp_frozen = true; }
+    if (!g_fp_freeze_on && g_fp_frozen) { g_g.wu32(wi + WI_FLAGS, fl & ~WI_PLAYERSONLY); g_fp_frozen = false; }
+    g_fp_status = g_fp_freeze_on ? "world frozen" : "active in free play";
+}
+
+int64 g_st_tbl = -1;
+int64 g_st_col = -1;
+int64 g_st_t = 0;
+bool g_in_main_menu = false;
+
+bool mx_store_ok() {
+    if (!valid_ptr(g_mx_store)) return false;
+    uint64 gn = g_g.ru64(g_base + RVA_GNAMES);
+    return name_of(gn, g_g.r32(g_g.ru64(g_mx_store + O_CLASS) + O_NAME)) == "GFxDataStore_X";
+}
+
+void st_service(int64 now) {
+    if (now - g_st_t < 250) return;
+    g_st_t = now;
+    if (valid_ptr(g_ge)) { g_in_main_menu = false; return; }
+    if (!mx_store_ok()) {
+        g_in_main_menu = false;
+        if (now - g_mx_scan_t < 5000) return;
+        g_mx_scan_t = now;
+        if (!mx_find()) return;
+        g_st_tbl = -1;
+    }
+    uint64 gn = g_g.ru64(g_base + RVA_GNAMES);
+    int32 nt = g_g.r32(g_mx_store + 0x78);
+    uint64 tb = g_g.ru64(g_mx_store + 0x70);
+    if (g_st_tbl < 0 || g_st_tbl >= nt || name_of(gn, g_g.r32(tb + static_cast<uint64>(g_st_tbl) * 0x80)) != "MenuSequence") {
+        g_st_tbl = -1; g_st_col = -1;
+        for (int64 t = 0; t < nt && t < 2000; t++) {
+            uint64 T = tb + static_cast<uint64>(t) * 0x80;
+            if (name_of(gn, g_g.r32(T)) != "MenuSequence") continue;
+            uint64 cols = g_g.ru64(T + 8);
+            int32 nc = g_g.r32(T + 0x10);
+            for (int64 k = 0; k < nc && k < 64; k++) if (name_of(gn, g_g.r32(cols + static_cast<uint64>(k) * 0xC + 4)) == "bInMainMenu") g_st_col = k;
+            g_st_tbl = t;
+            break;
+        }
+    }
+    if (g_st_tbl < 0 || g_st_col < 0) { g_in_main_menu = false; return; }
+    uint64 T = tb + static_cast<uint64>(g_st_tbl) * 0x80;
+    if (g_g.r32(T + 0x20) < 1) { g_in_main_menu = false; return; }
+    uint64 v = g_g.ru64(g_g.ru64(T + 0x18)) + static_cast<uint64>(g_st_col) * 0x28;
+    g_in_main_menu = g_g.ru8(v) == ASV_BOOL && (g_g.ru32(v + 4) & 1) != 0;
+}
+
 std::string g_force_key = "";
 bool key_held(const std::string& k) {
     if (g_force_key.size() > 0) return g_force_key == k;
@@ -3270,6 +3561,7 @@ void page_bots(int64 sub) {
     }
 }
 
+int64 g_mx_tab = 0;
 void page_settings(int64 sub) {
     begin_card("Keys", 0);
     ui_key("Menu", "k_menu", "");
@@ -3305,6 +3597,37 @@ void page_settings(int64 sub) {
     end_card();
     begin_card("Debug", 1);
     ui_check("Debug overlay", "dbg", "Raw values: pointers, pad flags, car state.");
+    end_card();
+    begin_card("Misc", 1);
+    std::vector<std::string> mtabs = {"Menus", "Camera", "Free play"};
+    g_mx_tab = ui_seg("", "mx_tabs", mtabs, g_mx_tab);
+    if (g_mx_tab == 0) {
+        ui_check("Psyonix dev tab", "mx_dev", "Unlocks the hidden DEV tab in Rocket League's own Settings menu. Psyonix ships it switched off.");
+        ui_check("Veggie rank icons", "mx_veg", "Rocket League's April Fools rank icons on the competitive playlists.");
+        ui_check("Odyssey stage", "stage_on", "Odyssey's own backdrop on the main menu: stage lighting, wordmark and orbit.");
+        ui_check("Pigeon playlist art", "mx_pig", "Rocket League's April Fools art on the playlist cards.");
+        if (g_mx_status.size() > 0) ui_note(g_mx_status, g_mx_status.find("active") >= 0 ? M_ACC : M_WARN);
+    } else if (g_mx_tab == 1) {
+        if (ui_check("Uncapped camera", "mc_on", "Pushes Rocket League's own camera past the settings limits (FOV caps at 110 in game).")) {
+            ind_begin();
+            ui_slider("Field of view", "mc_fov", 60.0, 170.0, 1.0, "", "");
+            ui_slider("Distance", "mc_dist", 100.0, 1500.0, 10.0, "", "");
+            ui_slider("Height", "mc_height", 40.0, 800.0, 10.0, "", "");
+            ui_slider("Angle", "mc_angle", -45.0, 20.0, 1.0, "", "");
+            ind_end();
+        }
+    } else {
+        if (ui_check("Game speed", "fp_speed", "Real slow motion (or fast forward) for the whole game in free play.")) {
+            ind_begin();
+            ui_slider("Speed", "fp_speed_v", 0.05, 2.0, 0.05, "x", "");
+            ui_key("Only while held", "fp_speed_key", "Leave unbound to keep it on all the time.");
+            ind_end();
+        }
+        if (ui_check("Ball gravity", "fp_bgrav", "Moon ball, zero-g ball or a ball that falls up. 1 = normal.")) { ind_begin(); ui_slider("Gravity", "fp_bgrav_v", -1.0, 3.0, 0.05, "x", ""); ind_end(); }
+        if (ui_check("Car gravity", "fp_cgrav", "Floaty jumps and long aerials for your car. 1 = normal.")) { ind_begin(); ui_slider("Gravity", "fp_cgrav_v", -1.0, 3.0, 0.05, "x", ""); ind_end(); }
+        if (ui_check("Freeze the world", "fp_freeze", "Press the key to freeze the ball mid-air, press again to let it go.")) { ind_begin(); ui_key("Freeze key", "fp_freeze_key", ""); ind_end(); }
+        if (g_fp_status.size() > 0) ui_note(g_fp_status, g_fp_status.find("exception") >= 0 ? M_WARN : M_DIM);
+    }
     end_card();
 }
 
@@ -3596,7 +3919,7 @@ void draw_menu() {
 
     float64 fy = wy + H - FOOT_H;
     rr(wx + RAIL_W + 1.0, fy, W - RAIL_W - 2.0, 1.0, M_LINE, 0.0);
-    tf("v0.6  private", wx + RAIL_W + 14.0, fy + 5.0, M_DIM, g_f_mono_s);
+    tf("v0.7", wx + RAIL_W + 14.0, fy + 5.0, M_DIM, g_f_mono_s);
     bool inm = valid_ptr(g_ge);
     color stc = g_attached ? (inm ? M_OK : M_ACC) : M_WARN;
     std::string sts = g_attached ? (inm ? "in match" : "attached") : "waiting for game";
@@ -3946,6 +4269,86 @@ float64 ui_scale_target() {
     return clamp(v, 0.75, 2.5);
 }
 
+int64 g_f_stage = 0;
+int64 g_f_stage_s = 0;
+float64 g_stage_a = 0.0;
+float64 g_stage_t0 = 0.0;
+color ca(color c, float64 a) { return color(c.r, c.g, c.b, static_cast<int64>(clamp(a, 0.0, 255.0))); }
+void load_stage_fonts() {
+    g_f_stage = font_or(load_font("C:/Windows/Fonts/bahnschrift.ttf", SH * 0.085));
+    g_f_stage_s = font_or(load_font("C:/Windows/Fonts/seguisb.ttf", SH * 0.0135));
+}
+float64 hash01(float64 n) { float64 v = sin(n * 12.9898) * 43758.5453; return v - floor(v); }
+void draw_stage() {
+    bool on = S("stage_on") && g_attached && g_in_main_menu && !valid_ptr(g_ge);
+    g_stage_a = clamp(g_stage_a + (on ? g_dt * 1.6 : -g_dt * 4.0), 0.0, 1.0);
+    if (g_stage_a <= 0.001) return;
+    float64 a = g_stage_a * g_stage_a * (3.0 - 2.0 * g_stage_a);
+    float64 t = static_cast<float64>(get_tickcount64()) / 1000.0;
+    color acc = acc_c();
+    color blk = color(6, 6, 9, 255);
+    color ink = color(238, 236, 242, 255);
+
+    std::vector<color> top = {ca(blk, 235.0 * a), ca(blk, 150.0 * a), ca(blk, 0.0)};
+    draw_gradient_rect(vec2(0.0, 0.0), vec2(SW, SH * 0.42), top, 0.0, false);
+    float64 pulse = 0.5 + 0.5 * sin(t * 0.9);
+    std::vector<color> wash = {ca(acc, (38.0 + 18.0 * pulse) * a), ca(acc, 0.0)};
+    draw_gradient_rect(vec2(0.0, 0.0), vec2(SW, SH * 0.30), wash, 0.0, false);
+    std::vector<color> bot = {ca(blk, 0.0), ca(blk, 170.0 * a)};
+    draw_gradient_rect(vec2(0.0, SH * 0.86), vec2(SW, SH * 0.14), bot, 0.0, false);
+
+    for (int64 i = 0; i < 48; i++) {
+        float64 fi = static_cast<float64>(i);
+        float64 sp = 0.015 + hash01(fi + 3.1) * 0.035;
+        float64 ph = hash01(fi + 7.7) + t * sp;
+        ph = ph - floor(ph);
+        float64 x = hash01(fi) * SW + sin(t * 0.4 + fi) * SH * 0.01;
+        float64 y = SH * (0.40 - ph * 0.42);
+        float64 r = SH * (0.0012 + hash01(fi + 1.3) * 0.0022);
+        float64 fa = sin(ph * 3.14159);
+        draw_circle(vec2(x, y), r, ca(acc, 150.0 * fa * a), 1.0, true);
+    }
+
+    std::string word = "ODYSSEY";
+    float64 track = SH * 0.022;
+    float64 tw = 0.0;
+    for (int64 i = 0; i < word.size(); i++) tw += get_text_size(g_f_stage, word.substr(i, 1)).x + (i + 1 < word.size() ? track : 0.0);
+    float64 cx = SW * 0.5;
+    float64 wy = SH * 0.045;
+    float64 x = cx - tw * 0.5 + SH * 0.06;
+    for (int64 i = 0; i < word.size(); i++) {
+        std::string ch = word.substr(i, 1);
+        draw_text(ch, vec2(x + 2.0, wy + 3.0), ca(blk, 160.0 * a), g_f_stage, 0, color(0, 0, 0, 0), 0.0);
+        draw_text(ch, vec2(x, wy), ca(ink, 235.0 * a), g_f_stage, 0, color(0, 0, 0, 0), 0.0);
+        x += get_text_size(g_f_stage, ch).x + track;
+    }
+    float64 wh = get_text_size(g_f_stage, word).y;
+
+    float64 rx = cx - tw * 0.5 - SH * 0.025;
+    float64 ry = wy + wh * 0.52;
+    float64 rr_ = wh * 0.42;
+    float64 rot = t * 22.0;
+    draw_arc(vec2(rx, ry), vec2(rr_, rr_), rot + 30.0, 300.0, ca(ink, 235.0 * a), SH * 0.0075, false);
+    float64 ga = (rot + 15.0) * 3.14159 / 180.0;
+    for (int64 i = 0; i < 6; i++) {
+        float64 k = static_cast<float64>(i) / 5.0;
+        float64 d = rr_ * (0.15 + k * 1.55);
+        float64 px = rx + cos(ga) * d + sin(ga) * rr_ * 0.25 * (1.0 - k);
+        float64 py = ry + sin(ga) * d - cos(ga) * rr_ * 0.25 * (1.0 - k);
+        draw_circle(vec2(px, py), SH * (0.0018 + 0.0028 * k), ca(acc, 230.0 * a), 1.0, true);
+    }
+    float64 bx = rx + cos(ga) * rr_ * 1.95;
+    float64 by = ry + sin(ga) * rr_ * 1.95;
+    draw_circle(vec2(bx, by), SH * 0.0125, ca(acc, 120.0 * a * (0.6 + 0.4 * pulse)), 1.0, true);
+    draw_circle(vec2(bx, by), SH * 0.0085, ca(acc, 255.0 * a), 1.0, true);
+
+    std::string kick = "ROCKET LEAGUE   /   PERCEPTION";
+    float64 kw = get_text_size(g_f_stage_s, kick).x;
+    float64 ky = wy + wh + SH * 0.008;
+    draw_rect_filled(vec2(cx, ky), vec2(SH * 0.06, SH * 0.003), ca(acc, 255.0 * a), 0.0, 0);
+    draw_text(kick, vec2(cx - kw * 0.5 + SH * 0.03, ky + SH * 0.009), ca(color(170, 166, 180, 255), 220.0 * a), g_f_stage_s, 0, color(0, 0, 0, 0), 0.0);
+}
+
 void od_tick(int64 data) {
     int64 now = get_tickcount64();
     if (g_last_ms == 0) g_last_ms = now;
@@ -3974,6 +4377,7 @@ void od_tick(int64 data) {
     if (g_attached && !g_panic) {
         try { frame_world(now); } catch (...) { dbg_err = "frame: exception"; }
     }
+    if (!g_panic) { try { draw_stage(); } catch (...) { dbg_err = "stage: exception"; } }
     if (!g_panic) { ui_begin(); try { draw_debug(now); } catch (...) { dbg_err = "debug: exception"; } ui_end(); }
     g_draw_ms = g_draw_ms * 0.9 + static_cast<float64>(get_tickcount64() - t0) * 0.1;
     ui_begin();
@@ -4000,11 +4404,15 @@ void od_attach(int64 data) {
         g_attach_msg = "game closed, waiting for it to start again";
         return;
     }
+    try { fp_service(now); } catch (...) { g_fp_status = "free play lab: exception"; }
     if (now - g_ptr_t < 200) return;
     g_ptr_t = now;
     resolve_ptrs();
     if (S("nn_on")) { try { nn_service(); } catch (...) { g_nn_status = "brain load: exception"; } }
     if (S("mmr_on")) { try { mmr_service(now); } catch (...) { g_mmr_status = "mmr: exception"; } }
+    try { mx_service(now); } catch (...) { g_mx_status = "misc: exception"; }
+    try { mc_service(now); } catch (...) {}
+    try { st_service(now); } catch (...) { g_in_main_menu = false; }
     if (g_ge != 0 && g_ge != g_ge_pads) {
         g_ge_pads = g_ge;
         try { scan_pads(); } catch (...) { dbg_err = "pad scan: exception"; }
@@ -4017,6 +4425,7 @@ int64 main() {
     vec2 vs0 = get_view_size();
     SW = vs0.x; SH = vs0.y;
     load_fonts(ui_scale_target());
+    load_stage_fonts();
     g_layer = create_layer("odyssey", false, true);
     g_frame = create_frame("odyssey_cap", vec2(0.0, 0.0), vec2(2.0, 2.0), g_layer);
     g_layer.set_visible(false);
@@ -4025,12 +4434,13 @@ int64 main() {
     register_routine(reinterpret_cast<int64>(bot_routine), 0);
     g_bf_routine = register_routine(reinterpret_cast<int64>(brain_fetch_routine), 0);
     toast("odyssey loaded  |  insert for the menu");
-    println("[odyssey] v0.6 loaded - INSERT opens the menu");
+    println("[odyssey] v0.7 loaded - INSERT opens the menu");
     return 1;
 }
 
 int64 unload() {
     try { ov_release(); } catch (...) {}
+    if (g_attached) { try { mx_restore(); } catch (...) {} try { mc_restore(); } catch (...) {} try { fp_release(); } catch (...) {} }
     println("[odyssey] unloaded");
     return 0;
 }

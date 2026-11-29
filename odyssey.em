@@ -2026,6 +2026,7 @@ std::vector<std::string> g_bf_hash = {"75fe759451acc7ba", "4567574ebed64e6f", "f
 
 std::string g_bf_status = "";
 int64 g_bf_routine = -1;
+bool g_bf_done = false;
 int64 g_bf_retry_t = 0;
 
 uint64 bf_fnv(const std::vector<uint8>& v) {
@@ -2072,6 +2073,7 @@ bool bf_fetch_all() {
 }
 
 void brain_fetch_routine(int64 data) {
+    if (g_bf_done) { sleep_us(500000); return; }
     int64 now = get_tickcount64();
     if (now < g_bf_retry_t) { sleep_us(200000); return; }
     bool ok = false;
@@ -2081,7 +2083,7 @@ void brain_fetch_routine(int64 data) {
     nn_scan_brains();
     g_nn_failed = "";
     println("[odyssey] OD_Plus brain ready");
-    unregister_routine(g_bf_routine);
+    g_bf_done = true;
 }
 
 void brain_fetch_start() {

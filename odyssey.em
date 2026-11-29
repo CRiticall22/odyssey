@@ -69,31 +69,31 @@ color gcol(const std::string& k) {
 
 void init_settings() {
     def("win_x", -1.0); def("win_y", -1.0); def("tab", 0.0); def("k_menu", 45.0); def("k_panic", 35.0);
-    def("pr_on", 1.0); def("pr_goalonly", 0.0); defr("pr_secs", 3.0, 0.5, 6.0); defr("pr_width", 2.0, 1.0, 5.0);
-    def("pr_fade", 1.0); def("pr_bounces", 1.0); def("pr_land", 1.0); def("pr_goalwarn", 1.0);
-    def("oc_on", 1.0); defr("oc_secs", 1.5, 0.5, 4.0); def("rot_on", 1.0); def("ko_on", 1.0); def("sl_on", 1.0); defr("sl_dist", 1500.0, 500.0, 4000.0);
+    def("pr_on", 0.0); def("pr_goalonly", 0.0); defr("pr_secs", 3.0, 0.5, 6.0); defr("pr_width", 2.0, 1.0, 5.0);
+    def("pr_fade", 1.0); def("pr_bounces", 1.0); def("pr_land", 1.0); def("pr_goalwarn", 0.0);
+    def("oc_on", 0.0); defr("oc_secs", 1.5, 0.5, 4.0); def("rot_on", 0.0); def("ko_on", 0.0); def("sl_on", 0.0); defr("sl_dist", 1500.0, 500.0, 4000.0);
     def_col("pr_col", 1.0, 1.0, 1.0, 0.9);
-    def("ic_on", 1.0); def("ic_label", 1.0); defr("ic_size", 1.0, 0.5, 2.0);
+    def("ic_on", 0.0); def("ic_label", 1.0); defr("ic_size", 1.0, 0.5, 2.0);
     def_col("ic_col", 0.38, 0.84, 0.55, 1.0);
-    def("bt_on", 1.0); def("bt_small", 1.0); def("bt_circle", 1.0); def("bt_text", 1.0); defr("bt_size", 1.0, 0.6, 2.0);
+    def("bt_on", 0.0); def("bt_small", 1.0); def("bt_circle", 1.0); def("bt_text", 1.0); defr("bt_size", 1.0, 0.6, 2.0);
     defr("bt_z", 60.0, 0.0, 300.0); defr("bt_maxdist", 6000.0, 1000.0, 12000.0); def("bt_avail", 0.0);
     def_col("bt_col", 1.0, 0.75, 0.25, 1.0);
-    def("eb_on", 1.0); def("eb_team", 0.0); def("eb_names", 1.0); def("eb_text", 1.0); defr("eb_w", 64.0, 30.0, 140.0); defr("eb_z", 130.0, 60.0, 300.0);
+    def("eb_on", 0.0); def("eb_team", 0.0); def("eb_names", 1.0); def("eb_text", 1.0); defr("eb_w", 64.0, 30.0, 140.0); defr("eb_z", 130.0, 60.0, 300.0);
     def("hb_on", 0.0); def("hb_team", 0.0); def("hb_gate", 1.0); defr("hb_gate_d", 900.0, 300.0, 1200.0);
     def_col("hb_col", 1.0, 0.35, 0.35, 0.9);
-    def("hud_on", 1.0); def("hud_ball", 1.0); def("hud_self", 1.0); def("hud_time", 1.0);
-    def("ab_on", 1.0); def("ab_key", 70.0); def("ab_mode", 0.0); def("ab_goal", 1.0); def("ab_dodge", 1.0);
+    def("hud_on", 0.0); def("hud_ball", 1.0); def("hud_self", 1.0); def("hud_time", 1.0);
+    def("ab_on", 0.0); def("ab_key", 70.0); def("ab_mode", 0.0); def("ab_goal", 1.0); def("ab_dodge", 1.0);
     def("ab_autoboost", 1.0); def("ab_drive", 1.0); def("ab_fast", 1.0); defr("ab_margin", 0.8, 0.5, 0.95); defr("ab_final", 0.22, 0.05, 0.6); defr("ab_turn", 1.0, 0.4, 2.0);
-    def("st_on", 1.0); def("st_key", 71.0); def("st_dodge", 1.0);
+    def("st_on", 0.0); def("st_key", 71.0); def("st_dodge", 1.0);
     def("ad_on", 0.0); def("ad_key", 66.0);
-    def("dm_on", 1.0); def("dm_key", 162.0); def("dm_team", 0.0);
-    def("sf_on", 1.0); def("sf_key", 88.0); def("sf_right", 0.0); defr("sf_speed", 650.0, 200.0, 1400.0); defr("sf_yaw", 0.25, 0.0, 1.0); defr("sf_roll", 0.6, 0.0, 1.0); def("sf_rsign", 1.0); defr("sf_diag", 1.0, 0.1, 1.0); def("sf_cdr", 0.0);
-    def("hf_on", 1.0); def("hf_key", 67.0); def("hf_left", 0.0);
-    def("rc_on", 1.0); def("rc_always", 0.0); def("rc_key", 18.0); defr("rc_gain", 1.0, 0.3, 2.5);
+    def("dm_on", 0.0); def("dm_key", 162.0); def("dm_team", 0.0);
+    def("sf_on", 0.0); def("sf_key", 88.0); def("sf_right", 0.0); defr("sf_speed", 650.0, 200.0, 1400.0); defr("sf_yaw", 0.25, 0.0, 1.0); defr("sf_roll", 0.6, 0.0, 1.0); def("sf_rsign", 1.0); defr("sf_diag", 1.0, 0.1, 1.0); def("sf_cdr", 0.0);
+    def("hf_on", 0.0); def("hf_key", 67.0); def("hf_left", 0.0);
+    def("rc_on", 0.0); def("rc_always", 0.0); def("rc_key", 18.0); defr("rc_gain", 1.0, 0.3, 2.5);
     def("wd_on", 0.0); def("wd_key", 5.0); defr("wd_lead", 45.0, 10.0, 120.0);
     def("bt_marker", 1.0);
-    def_col("ui_acc", 0.58, 0.47, 1.0, 1.0); def("ui_rainbow", 0.0); def("mmr_on", 1.0); def("mx_dev", 0.0); def("mx_veg", 0.0); def("mx_pig", 0.0); def("stage_on", 1.0); def("live_on", 0.0); def("mc_on", 0.0); def("fp_speed", 0.0); defr("fp_speed_v", 0.4, 0.05, 3.0); def("fp_speed_key", 0.0); def("fp_bgrav", 0.0); defr("fp_bgrav_v", 0.3, -2.0, 5.0); def("fp_cgrav", 0.0); defr("fp_cgrav_v", 0.5, -2.0, 5.0); def("fp_freeze", 0.0); def("fp_freeze_key", 70.0); defr("mc_fov", 125.0, 30.0, 170.0); defr("mc_dist", 320.0, 50.0, 3000.0); defr("mc_height", 110.0, 0.0, 2000.0); defr("mc_angle", -4.0, -89.0, 89.0); def("mmr_tab", 1.0); def("mmr_cars", 0.0); def("ui_scale", -1.0); def("wm_on", 1.0); def("kb_on", 1.0); def("kb_x", 0.8); def("kb_y", 6.0);
-    def("nn_on", 1.0); def("nn_key", 86.0); def("nn_toggle", 0.0); def("nn_brain", -1.0); def("nn_mirror", 0.0); def("nn_ghost", 1.0); def("nn_hud", 1.0); def("nn_hold", 1.0); def("nn_celebrate", 1.0); defr("nn_smooth", 0.0, 0.0, 10.0); defr("nn_hold_land", 0.3, 0.2, 1.2); defr("nn_hold_ball", 0.3, 0.1, 1.0); defr("nn_hold_near", 120.0, 50.0, 400.0);
+    def_col("ui_acc", 0.58, 0.47, 1.0, 1.0); def("ui_rainbow", 0.0); def("mmr_on", 0.0); def("mx_dev", 0.0); def("mx_veg", 0.0); def("mx_pig", 0.0); def("stage_on", 1.0); def("live_on", 0.0); def("mc_on", 0.0); def("fp_speed", 0.0); defr("fp_speed_v", 0.4, 0.05, 3.0); def("fp_speed_key", 0.0); def("fp_bgrav", 0.0); defr("fp_bgrav_v", 0.3, -2.0, 5.0); def("fp_cgrav", 0.0); defr("fp_cgrav_v", 0.5, -2.0, 5.0); def("fp_freeze", 0.0); def("fp_freeze_key", 70.0); defr("mc_fov", 125.0, 30.0, 170.0); defr("mc_dist", 320.0, 50.0, 3000.0); defr("mc_height", 110.0, 0.0, 2000.0); defr("mc_angle", -4.0, -89.0, 89.0); def("mmr_tab", 0.0); def("mmr_cars", 0.0); def("ui_scale", -1.0); def("wm_on", 1.0); def("kb_on", 1.0); def("kb_x", 0.8); def("kb_y", 6.0);
+    def("nn_on", 0.0); def("nn_key", 86.0); def("nn_toggle", 0.0); def("nn_brain", -1.0); def("nn_mirror", 0.0); def("nn_ghost", 1.0); def("nn_hud", 1.0); def("nn_hold", 1.0); def("nn_celebrate", 1.0); defr("nn_smooth", 0.0, 0.0, 10.0); defr("nn_hold_land", 0.3, 0.2, 1.2); defr("nn_hold_ball", 0.3, 0.1, 1.0); defr("nn_hold_near", 120.0, 50.0, 400.0);
     def("sg_pitch", -1.0); def("sg_yaw", 1.0); def("sg_roll", -1.0);
     def("dbg", 0.0);
 }

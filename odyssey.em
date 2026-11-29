@@ -92,7 +92,7 @@ void init_settings() {
     def("rc_on", 1.0); def("rc_always", 0.0); def("rc_key", 18.0); defr("rc_gain", 1.0, 0.3, 2.5);
     def("wd_on", 0.0); def("wd_key", 5.0); defr("wd_lead", 45.0, 10.0, 120.0);
     def("bt_marker", 1.0);
-    def_col("ui_acc", 0.58, 0.47, 1.0, 1.0); def("ui_rainbow", 0.0); def("mmr_on", 1.0); def("mx_dev", 0.0); def("mx_veg", 0.0); def("mx_pig", 0.0); def("stage_on", 1.0); def("mc_on", 0.0); def("fp_speed", 0.0); defr("fp_speed_v", 0.4, 0.05, 3.0); def("fp_speed_key", 0.0); def("fp_bgrav", 0.0); defr("fp_bgrav_v", 0.3, -2.0, 5.0); def("fp_cgrav", 0.0); defr("fp_cgrav_v", 0.5, -2.0, 5.0); def("fp_freeze", 0.0); def("fp_freeze_key", 70.0); defr("mc_fov", 125.0, 30.0, 170.0); defr("mc_dist", 320.0, 50.0, 3000.0); defr("mc_height", 110.0, 0.0, 2000.0); defr("mc_angle", -4.0, -89.0, 89.0); def("mmr_tab", 1.0); def("mmr_cars", 0.0); def("ui_scale", -1.0); def("wm_on", 1.0); def("kb_on", 1.0); def("kb_x", 0.8); def("kb_y", 6.0);
+    def_col("ui_acc", 0.58, 0.47, 1.0, 1.0); def("ui_rainbow", 0.0); def("mmr_on", 1.0); def("mx_dev", 0.0); def("mx_veg", 0.0); def("mx_pig", 0.0); def("stage_on", 1.0); def("live_on", 0.0); def("mc_on", 0.0); def("fp_speed", 0.0); defr("fp_speed_v", 0.4, 0.05, 3.0); def("fp_speed_key", 0.0); def("fp_bgrav", 0.0); defr("fp_bgrav_v", 0.3, -2.0, 5.0); def("fp_cgrav", 0.0); defr("fp_cgrav_v", 0.5, -2.0, 5.0); def("fp_freeze", 0.0); def("fp_freeze_key", 70.0); defr("mc_fov", 125.0, 30.0, 170.0); defr("mc_dist", 320.0, 50.0, 3000.0); defr("mc_height", 110.0, 0.0, 2000.0); defr("mc_angle", -4.0, -89.0, 89.0); def("mmr_tab", 1.0); def("mmr_cars", 0.0); def("ui_scale", -1.0); def("wm_on", 1.0); def("kb_on", 1.0); def("kb_x", 0.8); def("kb_y", 6.0);
     def("nn_on", 1.0); def("nn_key", 86.0); def("nn_toggle", 0.0); def("nn_brain", -1.0); def("nn_mirror", 0.0); def("nn_ghost", 1.0); def("nn_hud", 1.0); def("nn_hold", 1.0); def("nn_celebrate", 1.0); defr("nn_smooth", 0.0, 0.0, 10.0); defr("nn_hold_land", 0.3, 0.2, 1.2); defr("nn_hold_ball", 0.3, 0.1, 1.0); defr("nn_hold_near", 120.0, 50.0, 400.0);
     def("sg_pitch", -1.0); def("sg_yaw", 1.0); def("sg_roll", -1.0);
     def("dbg", 0.0);
@@ -2657,6 +2657,108 @@ void resolve_ptrs() {
     g_ge = valid_ptr(ge) ? ge : 0;
 }
 
+std::string LIVE_URL = "https://odyssey-live.odyssey-live-worker.workers.dev/status";
+const std::string LIVE_VERSION = "0.8";
+mutex g_live_m;
+std::string g_live_payload = "";
+std::string g_live_state = "";
+std::string g_live_sent_state = "";
+int64 g_live_sent_t = 0;
+int64 g_live_collect_t = 0;
+std::string g_live_status = "";
+
+uint64 ds_table(const std::string& name) {
+    if (!mx_store_ok()) { if (!mx_find()) return 0; }
+    uint64 gn = g_g.ru64(g_base + RVA_GNAMES);
+    int32 nt = g_g.r32(g_mx_store + 0x78);
+    uint64 tb = g_g.ru64(g_mx_store + 0x70);
+    for (int64 t = 0; t < nt && t < 2000; t++) {
+        uint64 T = tb + static_cast<uint64>(t) * 0x80;
+        if (name_of(gn, g_g.r32(T)) == name) return T;
+    }
+    return 0;
+}
+int64 ds_col(uint64 T, const std::string& col) {
+    uint64 gn = g_g.ru64(g_base + RVA_GNAMES);
+    uint64 cols = g_g.ru64(T + 8);
+    int32 nc = g_g.r32(T + 0x10);
+    for (int64 k = 0; k < nc && k < 400; k++) if (name_of(gn, g_g.r32(cols + static_cast<uint64>(k) * 0xC + 4)) == col) return k;
+    return -1;
+}
+uint64 ds_cell(uint64 T, int64 row, int64 col) {
+    if (T == 0 || col < 0 || row >= g_g.r32(T + 0x20)) return 0;
+    uint64 rows = g_g.ru64(T + 0x18);
+    uint64 vals = g_g.ru64(rows + static_cast<uint64>(row) * 0x18);
+    return valid_ptr(vals) ? vals + static_cast<uint64>(col) * 0x28 : 0;
+}
+bool ds_bool(uint64 T, int64 row, const std::string& col) { uint64 c = ds_cell(T, row, ds_col(T, col)); return c != 0 && (g_g.ru32(c + 4) & 1) != 0; }
+int64 ds_int(uint64 T, int64 row, const std::string& col) { uint64 c = ds_cell(T, row, ds_col(T, col)); return c != 0 ? static_cast<int64>(g_g.r32(c + 0xC)) : 0; }
+std::string ds_str(uint64 T, int64 row, const std::string& col) { uint64 c = ds_cell(T, row, ds_col(T, col)); return c != 0 ? read_fstring(c + 0x10) : ""; }
+
+std::string json_str(const std::string& s) {
+    std::string o = "\"";
+    for (int64 i = 0; i < s.size() && i < 48; i++) {
+        int64 ch = static_cast<int64>(s[i]) & 0xFF;
+        if (ch == 34 || ch == 92) { o += "\\"; o += chr(ch); }
+        else if (ch >= 32 && ch < 127) o += chr(ch);
+    }
+    return o + "\"";
+}
+
+void live_collect(int64 now) {
+    if (now - g_live_collect_t < 2000) return;
+    g_live_collect_t = now;
+    std::string user = get_username();
+    if (!S("live_on") || user.size() == 0) { g_live_m.lock(); g_live_payload = ""; g_live_state = ""; g_live_m.unlock(); return; }
+    std::string state = "menu";
+    std::string extra = "";
+    if (valid_ptr(g_ge) && valid_ptr(g_car)) {
+        uint64 c = g_g.ru64(g_car + O_CLASS);
+        bool fp = name_of(g_g.ru64(g_base + RVA_GNAMES), g_g.r32(c + O_NAME)) == "Car_Freeplay_TA";
+        state = fp ? "freeplay" : "match";
+        if (!fp) {
+            uint64 ge = ds_table("GameEvent");
+            uint64 ti = ds_table("TeamInfo");
+            int64 team = car_team(g_car);
+            int64 s0 = ds_int(ti, 0, "Score"); int64 s1 = ds_int(ti, 1, "Score");
+            int64 maxp = ds_int(ge, 0, "MaxPlayers");
+            bool ranked = ds_bool(ge, 0, "bRankedMatch");
+            std::string rank = ""; int64 mmr = -1;
+            if (ranked) {
+                int64 pl = maxp <= 2 ? 10 : (maxp <= 4 ? 11 : 13);
+                uint64 pri = g_g.ru64(g_car + V_PRI);
+                MmrEntry me;
+                if (valid_ptr(pri) && mmr_lookup(uid_key(pri + 0x2F8), pl, me)) { mmr = static_cast<int64>(mmr_value(me) + 0.5); rank = rank_short(me.tier, me.div); }
+            }
+            extra = std::format(",\"playlist\":{},\"ranked\":{},\"bots\":{},\"my\":{},\"opp\":{},\"time\":{},\"ot\":{},\"size\":{},\"mmr\":{},\"rank\":{},\"auto\":{}",
+                json_str(ds_str(ge, 0, "PlaylistName")), ranked ? "true" : "false", ds_bool(ge, 0, "bIsBotMatch") ? "true" : "false",
+                team == 1 ? s1 : s0, team == 1 ? s0 : s1, ds_int(ge, 0, "TimeRemaining"), ds_bool(ge, 0, "bOverTime") ? "true" : "false",
+                maxp / 2, mmr, json_str(rank), (g_bot_active && g_last_kind == 40) ? "true" : "false");
+        }
+    }
+    std::string p = std::format("{{\"v\":{},\"user\":{},\"state\":{}{}}}", json_str(LIVE_VERSION), json_str(user), json_str(state), extra);
+    g_live_m.lock(); g_live_payload = p; g_live_state = state; g_live_m.unlock();
+}
+
+void live_routine(int64 data) {
+    sleep_us(200000);
+    if (LIVE_URL.size() == 0) return;
+    int64 now = get_tickcount64();
+    g_live_m.lock();
+    std::string p = g_live_payload; std::string st = g_live_state;
+    g_live_m.unlock();
+    if (p.size() == 0) { g_live_sent_state = ""; return; }
+    bool changed = st != g_live_sent_state;
+    bool due = st == "match" && now - g_live_sent_t >= 15000;
+    if (!changed && !due) return;
+    http_response_t r = http_post(LIVE_URL, "application/json", p, 5000);
+    g_live_sent_t = now;
+    g_live_sent_state = st;
+    if (r.status == 0) g_live_status = "live: can't reach the server (allow network access)";
+    else if (!r.ok()) g_live_status = std::format("live: server said {}", r.status);
+    else g_live_status = st == "match" ? "live: sharing this match" : "live: on, shows up in Discord during matches";
+}
+
 int64 g_f_tiny = 0; int64 g_f_label = 0; int64 g_f_big = 0;
 int64 g_f_semi = 0; int64 g_f_cap = 0; int64 g_f_head = 0; int64 g_f_body = 0; int64 g_f_small = 0;
 
@@ -3761,7 +3863,7 @@ void page_settings(int64 sub) {
     ui_check("Debug overlay", "dbg", "Raw values: pointers, pad flags, car state.");
     end_card();
     begin_card("Misc", 1);
-    std::vector<std::string> mtabs = {"Menus", "Camera", "Free play"};
+    std::vector<std::string> mtabs = {"Menus", "Camera", "Free play", "Discord"};
     g_mx_tab = ui_seg("", "mx_tabs", mtabs, g_mx_tab);
     if (g_mx_tab == 0) {
         ui_check("Psyonix dev tab", "mx_dev", "Unlocks the hidden DEV tab in Rocket League's own Settings menu. Psyonix ships it switched off.");
@@ -3778,6 +3880,10 @@ void page_settings(int64 sub) {
             ui_slider("Angle", "mc_angle", -45.0, 20.0, 1.0, "", "");
             ind_end();
         }
+    } else if (g_mx_tab == 3) {
+        ui_check("Share my live match", "live_on", "Shows your current match in the Odyssey Discord (#live-matches). Off unless you turn it on.");
+        ui_note("Sends: your Perception name, playlist, score, time left, your rank + MMR, autopilot on/off. Nothing else.", M_DIM);
+        if (S("live_on") && g_live_status.size() > 0) ui_note(g_live_status, g_live_status.find("can't") >= 0 || g_live_status.find("said") >= 0 ? M_WARN : M_DIM);
     } else {
         if (ui_check("Game speed", "fp_speed", "Real slow motion (or fast forward) for the whole game in free play.")) {
             ind_begin();
@@ -4592,6 +4698,7 @@ void od_attach(int64 data) {
     try { mx_service(now); } catch (...) { g_mx_status = "misc: exception"; }
     try { mc_service(now); } catch (...) {}
     try { st_service(now); } catch (...) { g_in_main_menu = false; }
+    try { live_collect(now); } catch (...) {}
     if (g_ge != 0 && g_ge != g_ge_pads) {
         g_ge_pads = g_ge;
         try { scan_pads(); } catch (...) { dbg_err = "pad scan: exception"; }
@@ -4612,6 +4719,7 @@ int64 main() {
     register_routine(reinterpret_cast<int64>(od_attach), 0);
     register_routine(reinterpret_cast<int64>(bot_routine), 0);
     g_bf_routine = register_routine(reinterpret_cast<int64>(brain_fetch_routine), 0);
+    register_routine(reinterpret_cast<int64>(live_routine), 0);
     toast("odyssey loaded  |  insert for the menu");
     println("[odyssey] v0.8 loaded - INSERT opens the menu");
     return 1;

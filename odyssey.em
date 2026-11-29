@@ -2706,7 +2706,7 @@ std::string json_str(const std::string& s) {
 }
 
 void live_collect(int64 now) {
-    if (now - g_live_collect_t < 2000) return;
+    if (now - g_live_collect_t < 1000) return;
     g_live_collect_t = now;
     std::string user = get_username();
     if (!S("live_on") || user.size() == 0) { g_live_m.lock(); g_live_payload = ""; g_live_state = ""; g_live_m.unlock(); return; }
@@ -2749,7 +2749,7 @@ void live_routine(int64 data) {
     g_live_m.unlock();
     if (p.size() == 0) { g_live_sent_state = ""; return; }
     bool changed = st != g_live_sent_state;
-    bool due = st == "match" && now - g_live_sent_t >= 15000;
+    bool due = st == "match" && now - g_live_sent_t >= 5000;
     if (!changed && !due) return;
     http_response_t r = http_post(LIVE_URL, "application/json", p, 5000);
     g_live_sent_t = now;

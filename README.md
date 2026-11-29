@@ -2,7 +2,7 @@
 
 # odyssey
 
-rocket league script for perception. ball prediction, game reads, boost/mmr, manual mechanic bots, and a neural autopilot (OD_Plus) that air rolls like a person.
+rocket league script for perception (epic + steam). ball prediction, game reads, boost/mmr, manual mechanic bots, and a neural autopilot (OD_Plus) that air rolls like a person.
 
 ## install
 
@@ -10,5 +10,6 @@ rocket league script for perception. ball prediction, game reads, boost/mmr, man
 2. put it in its own folder somewhere in your perception scripts folder
 3. load it, allow **network access** when perception asks (first run only, it pulls the 22 MB brain into `brains/OD_Plus` next to the script)
 4. insert opens the menu
+5. play in **borderless**, not fullscreen, or you won't see the overlay
 
 that's it. the brain files are checksummed, if the download dies it just retries.

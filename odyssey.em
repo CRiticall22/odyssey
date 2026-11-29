@@ -4,9 +4,9 @@ using namespace std::filesystem;
 const std::string PROCESS  = "RocketLeague.exe";
 const std::string CFG_FILE = "odyssey_cfg.cfg";
 
-const uint64 RVA_GNAMES   = 0x2476938;
-const uint64 RVA_GOBJECTS = 0x2476980;
-const uint64 RVA_GENGINE  = 0x2480230;
+uint64 RVA_GNAMES   = 0x2476938;
+uint64 RVA_GOBJECTS = 0x2476980;
+uint64 RVA_GENGINE  = 0x2480230;
 const uint64 O_NAME = 0x48;  const uint64 O_CLASS = 0x50;
 const uint64 ENG_GAMEPLAYERS = 0x760;
 const uint64 LP_ACTOR = 0x78;
@@ -93,7 +93,7 @@ void init_settings() {
     def("wd_on", 0.0); def("wd_key", 5.0); defr("wd_lead", 45.0, 10.0, 120.0);
     def("bt_marker", 1.0);
     def_col("ui_acc", 0.58, 0.47, 1.0, 1.0); def("ui_rainbow", 0.0); def("mmr_on", 1.0); def("mx_dev", 0.0); def("mx_veg", 0.0); def("mx_pig", 0.0); def("stage_on", 1.0); def("mc_on", 0.0); def("fp_speed", 0.0); defr("fp_speed_v", 0.4, 0.05, 3.0); def("fp_speed_key", 0.0); def("fp_bgrav", 0.0); defr("fp_bgrav_v", 0.3, -2.0, 5.0); def("fp_cgrav", 0.0); defr("fp_cgrav_v", 0.5, -2.0, 5.0); def("fp_freeze", 0.0); def("fp_freeze_key", 70.0); defr("mc_fov", 125.0, 30.0, 170.0); defr("mc_dist", 320.0, 50.0, 3000.0); defr("mc_height", 110.0, 0.0, 2000.0); defr("mc_angle", -4.0, -89.0, 89.0); def("mmr_tab", 1.0); def("mmr_cars", 0.0); def("ui_scale", -1.0); def("wm_on", 1.0); def("kb_on", 1.0); def("kb_x", 0.8); def("kb_y", 6.0);
-    def("nn_on", 1.0); def("nn_key", 86.0); def("nn_toggle", 0.0); def("nn_brain", -1.0); def("nn_mirror", 0.0); def("nn_ghost", 1.0); def("nn_hud", 1.0); def("nn_hold", 1.0); defr("nn_smooth", 6.0, 0.0, 10.0); defr("nn_hold_land", 0.3, 0.2, 1.2); defr("nn_hold_ball", 0.3, 0.1, 1.0); defr("nn_hold_near", 120.0, 50.0, 400.0);
+    def("nn_on", 1.0); def("nn_key", 86.0); def("nn_toggle", 0.0); def("nn_brain", -1.0); def("nn_mirror", 0.0); def("nn_ghost", 1.0); def("nn_hud", 1.0); def("nn_hold", 1.0); def("nn_celebrate", 1.0); defr("nn_smooth", 0.0, 0.0, 10.0); defr("nn_hold_land", 0.3, 0.2, 1.2); defr("nn_hold_ball", 0.3, 0.1, 1.0); defr("nn_hold_near", 120.0, 50.0, 400.0);
     def("sg_pitch", -1.0); def("sg_yaw", 1.0); def("sg_roll", -1.0);
     def("dbg", 0.0);
 }
@@ -1108,6 +1108,67 @@ std::string demo_tick(Me& m, int64 now, Ctl& c) {
     return std::format("demo  {:.0f} uu  {:.0f} km/h", dist, vlen(m.v) * 0.036);
 }
 
+int32 g_ce_state_idx = -1;
+bool g_ce_post_goal = false;
+int64 g_ce_t0 = 0;
+int64 g_ce_variant = 0;
+float64 g_ce_dir = 1.0;
+int64 g_ce_delay = 0;
+bool g_ce_ours = true;
+float64 g_ce_last_by = 0.0;
+uint64 g_ce_rng = 0x9E3779B97F4A7C15;
+float64 ce_rand() { g_ce_rng = g_ce_rng * 6364136223846793005 + 1442695040888963407; return static_cast<float64>((g_ce_rng >> 33) & 0xFFFFFF) / 16777216.0; }
+bool celebrate_active(Me& m, int64 now) {
+    if (!valid_ptr(g_ge)) { g_ce_post_goal = false; return false; }
+    int32 idx = g_g.r32(g_ge + GE_STATE_NAME);
+    bool post = false;
+    if (idx == g_ce_state_idx) post = true;
+    else if (idx > 0 && g_ce_state_idx < 0) {
+        if (name_of(g_g.ru64(g_base + RVA_GNAMES), idx) == "PostGoalScored") { g_ce_state_idx = idx; post = true; }
+    }
+    if (!post) {
+        uint64 ba = g_g.ru64(g_ge + GE_BALLS);
+        if (valid_ptr(ba) && g_g.r32(g_ge + GE_BALLS + 8) > 0) { uint64 b = g_g.ru64(ba); if (valid_ptr(b)) { float64 y = g_g.rf32(b + RB_STATE + 0x14); if (abs(y) > 1.0) g_ce_last_by = y; } }
+    }
+    if (post && !g_ce_post_goal) {
+        g_ce_t0 = now;
+        g_ce_rng = g_ce_rng ^ static_cast<uint64>(now);
+        g_ce_variant = static_cast<int64>(ce_rand() * 3.0);
+        g_ce_dir = ce_rand() < 0.5 ? -1.0 : 1.0;
+        g_ce_delay = 150 + static_cast<int64>(ce_rand() * 350.0);
+        g_ce_ours = (enemy_goal(m.team).y > 0.0) == (g_ce_last_by > 0.0);
+    }
+    g_ce_post_goal = post;
+    return post;
+}
+std::string celebrate_tick(Me& m, int64 now, Ctl& c) {
+    c = ctl0();
+    float64 t = static_cast<float64>(now - g_ce_t0 - g_ce_delay) / 1000.0;
+    if (t < 0.0) return "goal: reacting";
+    if (!g_ce_ours) {
+        if (g_ce_variant == 0 && t > 0.6 && t < 0.72) c.jump = true;
+        c.st = 0.15 * g_ce_dir;
+        return "goal against: coasting";
+    }
+    if (g_ce_variant == 0) {
+        c.th = 1.0; c.st = g_ce_dir; c.hb = true;
+        c.boost = std::fmod(t, 0.9) < 0.35;
+        return "goal: donuts";
+    }
+    if (g_ce_variant == 1) {
+        float64 ph = std::fmod(t, 2.2);
+        if (ph < 0.18) c.jump = true;
+        else if (ph > 0.26 && ph < 0.34) c.jump = true;
+        if (!m.ground) c.ro = g_ce_dir;
+        return "goal: spin";
+    }
+    float64 ph = std::fmod(t, 1.15);
+    c.th = 1.0;
+    if (ph < 0.06) c.jump = true;
+    else if (ph > 0.14 && ph < 0.22) { c.jump = true; c.pi = -1.0; }
+    return "goal: flips";
+}
+
 int64 sq_kind = 0;
 int64 sq_t0 = 0;
 int64 sq_t1 = 0;
@@ -1829,6 +1890,7 @@ int64 nn_clock(int64 now) {
 
 int64 g_nn_dec_tick = -1;
 float64 g_sm_pi = 0.0; float64 g_sm_ya = 0.0; int64 g_sm_tk = -1;
+bool g_nn_near_ball = false;
 int64 g_nn_action = -1;
 int64 g_nn_decisions = 0;
 std::string nn_tick(Me& m, int64 now, Ctl& c) {
@@ -1851,7 +1913,9 @@ std::string nn_tick(Me& m, int64 now, Ctl& c) {
             std::vector<bool> mk = gal_mask(g_gal_self_ground, g_gal_self_boost, g_gal_self_fj);
             bool landing_soon = !g_gal_self_ground && nn_roll_release(o, gv("nn_hold_land"), 0.0) == "landing";
             bool low = !g_gal_self_ground && gal_near_surface(o, gv("nn_hold_near"));
-            int64 act = nn_argmax_roll(mk, g_gal_self_ground, g_gal_applied[4], (landing_soon || low) ? 0.0 : 0.25);
+            std::string why_ball = g_gal_self_ground ? "" : nn_roll_release(o, gv("nn_hold_land"), gv("nn_hold_ball"));
+            g_nn_near_ball = why_ball == "reset" || why_ball == "ball";
+            int64 act = nn_argmax_roll(mk, g_gal_self_ground, g_gal_applied[4], (landing_soon || low || g_nn_near_ball) ? 0.0 : 0.25);
             if (S("nn_hold")) act = nn_hold_roll(o, mk, act, g_gal_applied[4], gv("nn_hold_land"), gv("nn_hold_ball"));
             if (g_nn_action < 0) { g_nn_action = act; for (int64 k = 0; k < 8; k++) g_gal_applied[k] = g_lut[act * 8 + k]; }
             else { g_gal_pending = act; g_gal_apply_tick = g_nn_dec_tick + 7; }
@@ -1873,7 +1937,7 @@ std::string nn_tick(Me& m, int64 now, Ctl& c) {
     c.jump = g_lut[a + 5] > 0.5; c.boost = g_lut[a + 6] > 0.5; c.hb = g_lut[a + 7] > 0.5;
     if (gal && m.ground) c.ro = 0.0;
     float64 tau = gv("nn_smooth");
-    if (gal && tau > 0.0 && !m.ground && !c.jump && g_sm_tk >= 0 && tk >= g_sm_tk) {
+    if (gal && tau > 0.0 && !m.ground && !c.jump && !g_nn_near_ball && g_sm_tk >= 0 && tk >= g_sm_tk) {
         float64 k = 1.0 - exp(-static_cast<float64>(tk - g_sm_tk) / tau);
         g_sm_pi = g_sm_pi + (c.pi - g_sm_pi) * k; g_sm_ya = g_sm_ya + (c.ya - g_sm_ya) * k;
         c.pi = g_sm_pi; c.ya = g_sm_ya;
@@ -2431,6 +2495,10 @@ void bot_frame() {
         aerial_tick(m, want, now, c);
         st = bot_state_get();
         kind = want;
+    } else if (k_nn && S("nn_celebrate") && celebrate_active(m, now)) {
+        st = celebrate_tick(m, now, c);
+        kind = 41;
+        g_bt_on = false;
     } else if (k_nn) {
         st = nn_tick(m, now, c);
         kind = 40;
@@ -2467,11 +2535,103 @@ void bot_routine(int64 data) {
     }
 }
 
+int64 g_attach_problem = 0;
+int64 g_noeng_since = 0;
+std::string g_rva_msg = "";
+int64 g_rva_scan_t = -100000;
+uint64 buf_u64(std::vector<uint8>& v, int64 o) {
+    uint64 r = 0;
+    for (int64 i = 7; i >= 0; i--) r = (r << 8) | static_cast<uint64>(v[o + i]);
+    return r;
+}
+std::string cls_name(uint64 gn, uint64 o) { return name_of(gn, g_g.r32(g_g.ru64(o + O_CLASS) + O_NAME)); }
+bool rva_check(uint64 b) {
+    uint64 gn = g_g.ru64(b + RVA_GNAMES);
+    uint64 go = g_g.ru64(b + RVA_GOBJECTS);
+    int32 no = g_g.r32(b + RVA_GOBJECTS + 8);
+    if (!valid_ptr(gn) || !valid_ptr(go) || no < 50000 || no > 5000000) return false;
+    if (name_of(gn, 0) != "None") return false;
+    uint64 eng = g_g.ru64(b + RVA_GENGINE);
+    return valid_ptr(eng) && cls_name(gn, eng).find("GameEngine") >= 0;
+}
+bool rva_scan(uint64 b) {
+    uint64 nt = b + static_cast<uint64>(g_g.r32(b + 0x3C));
+    int64 nsec = g_g.ru16(nt + 6);
+    uint64 sec = nt + 0x18 + static_cast<uint64>(g_g.ru16(nt + 0x14));
+    uint64 d_rva = 0; uint64 d_size = 0;
+    for (int64 i = 0; i < nsec && i < 64; i++) {
+        uint64 sh = sec + static_cast<uint64>(i) * 0x28;
+        if (g_g.ru8(sh) == 0x2E && g_g.ru8(sh + 1) == 0x64 && g_g.ru8(sh + 2) == 0x61 && g_g.ru8(sh + 3) == 0x74 && g_g.ru8(sh + 4) == 0x61) {
+            d_size = g_g.ru32(sh + 8); d_rva = g_g.ru32(sh + 0xC);
+        }
+    }
+    if (d_rva == 0 || d_size < 0x1000 || d_size > 0x10000000) { g_rva_msg = "no .data section"; return false; }
+    std::vector<uint8> buf;
+    buf.resize(static_cast<int64>(d_size));
+    for (uint64 off = 0; off < d_size; off += 0x10000) {
+        uint64 n = d_size - off;
+        if (n > 0x10000) n = 0x10000;
+        if (!g_g.rvm(b + d_rva + off, reinterpret_cast<void*>(reinterpret_cast<uint64>(&buf[0]) + off), static_cast<int64>(n))) {
+            for (uint64 k = 0; k < n; k++) buf[static_cast<int64>(off + k)] = 0;
+        }
+    }
+    uint64 f_gn = 0; uint64 gn = 0;
+    std::vector<uint64> big;
+    for (int64 o = 0; o + 16 <= static_cast<int64>(d_size); o += 8) {
+        uint64 p = buf_u64(buf, o);
+        if (!valid_ptr(p)) continue;
+        uint64 cm = buf_u64(buf, o + 8);
+        int64 n = static_cast<int64>(cm & 0xFFFFFFFF); int64 mx = static_cast<int64>(cm >> 32);
+        if (n < 50000 || n > 5000000 || mx < n || mx > 5000000) continue;
+        if (f_gn == 0 && name_of(p, 0) == "None" && name_of(p, 1).size() > 0) { f_gn = d_rva + static_cast<uint64>(o); gn = p; }
+        else big.push_back(d_rva + static_cast<uint64>(o));
+    }
+    if (f_gn == 0) { g_rva_msg = "name table not found"; return false; }
+    uint64 f_go = 0;
+    for (int64 i = 0; i < big.size() && f_go == 0; i++) {
+        uint64 arr = g_g.ru64(b + big[i]);
+        int64 good = 0;
+        for (int64 k = 0; k < 16; k++) {
+            uint64 o = g_g.ru64(arr + static_cast<uint64>(k) * 8);
+            if (valid_ptr(o) && valid_ptr(g_g.ru64(o + O_CLASS)) && name_of(gn, g_g.r32(o + O_NAME)).size() > 0) good++;
+        }
+        if (good >= 12) f_go = big[i];
+    }
+    if (f_go == 0) { g_rva_msg = "object table not found"; return false; }
+    uint64 go = g_g.ru64(b + f_go);
+    int32 no = g_g.r32(b + f_go + 8);
+    std::vector<uint64> ob = g_g.read_pointer_array(go, no, 0);
+    std::unordered_map<uint64, bool> is_eng;
+    uint64 eng = 0;
+    for (int64 i = 0; i < no && eng == 0; i++) {
+        uint64 o = ob[i];
+        if (!valid_ptr(o)) continue;
+        uint64 c = g_g.ru64(o + O_CLASS);
+        if (!is_eng.contains(c)) is_eng[c] = name_of(gn, g_g.r32(c + O_NAME)) == "GameEngine_TA";
+        if (is_eng[c] && name_of(gn, g_g.r32(o + O_NAME)).find("Default__") != 0) eng = o;
+    }
+    if (eng == 0) { g_rva_msg = "game engine not found (still loading?)"; return false; }
+    uint64 f_eng = 0;
+    for (int64 o = 0; o + 8 <= static_cast<int64>(d_size) && f_eng == 0; o += 8) if (buf_u64(buf, o) == eng) f_eng = d_rva + static_cast<uint64>(o);
+    if (f_eng == 0) { g_rva_msg = "engine pointer not found"; return false; }
+    RVA_GNAMES = f_gn; RVA_GOBJECTS = f_go; RVA_GENGINE = f_eng;
+    g_rva_msg = std::format("offsets found: names +0x{:x} objects +0x{:x} engine +0x{:x}", f_gn, f_go, f_eng);
+    println("[odyssey] " + g_rva_msg);
+    return true;
+}
+
 bool attach_game() {
     g_g = ref_process(PROCESS);
-    if (!g_g.alive()) return false;
+    if (!g_g.alive()) { g_attach_problem = 1; return false; }
     uint64 b = g_g.base_address();
-    if (b == 0 || g_g.ru16(b) != 0x5A4D) return false;
+    if (b == 0 || g_g.ru16(b) != 0x5A4D) { g_attach_problem = 2; return false; }
+    if (!rva_check(b)) {
+        int64 now = get_tickcount64();
+        if (now - g_rva_scan_t < 8000) { g_attach_problem = 4; return false; }
+        g_rva_scan_t = now;
+        if (!rva_scan(b)) { g_attach_problem = 4; println("[odyssey] offset scan: " + g_rva_msg); return false; }
+    }
+    g_attach_problem = 0; g_noeng_since = 0;
     g_base = b;
     g_pid = g_g.pid();
     g_attached = true;
@@ -2479,6 +2639,8 @@ bool attach_game() {
 }
 void resolve_ptrs() {
     uint64 eng = g_g.ru64(g_base + RVA_GENGINE);
+    if (!valid_ptr(eng)) { if (g_noeng_since == 0) g_noeng_since = get_tickcount64(); else if (get_tickcount64() - g_noeng_since > 8000) g_attach_problem = 3; }
+    else { g_noeng_since = 0; if (g_attach_problem == 3) g_attach_problem = 0; }
     uint64 lp = valid_ptr(eng) ? g_g.ru64(g_g.ru64(eng + ENG_GAMEPLAYERS)) : 0;
     uint64 pc = valid_ptr(lp) ? g_g.ru64(lp + LP_ACTOR) : 0;
     uint64 car = 0; uint64 cam = 0; uint64 ge = 0;
@@ -3693,7 +3855,8 @@ void page_autopilot(int64 sub) {
     int64 gi = ui_seg("No opponent (freeplay)", "nn_ghost_seg", gh, gb("nn_ghost") ? 0 : 1);
     sv("nn_ghost", gi == 0 ? 1.0 : 0.0);
     ui_check("Mirror X", "nn_mirror", "Debug only: flips the field left / right in what the bot sees.");
-    ui_slider("Smooth air steering", "nn_smooth", 0.0, 10.0, 0.5, " ticks", "In the air, pitch and yaw glide toward the brain's choice instead of snapping, so its full-stick flicker becomes a steady partial input. 6 tested best: twitching cut by two thirds (10.2 -> 3.4 per air-second) with no strength loss. 0 = off.");
+    ui_slider("Smooth air steering", "nn_smooth", 0.0, 10.0, 0.5, " ticks", "In the air, pitch and yaw glide toward the brain's choice instead of snapping, so it twitches less. Off by default: in 2v2 sim tests it cost about half the flip resets and a lot of strength (35% of goals vs 55% without). 0 = off.");
+    ui_check("Celebrate goals", "nn_celebrate", "After a goal it stops chasing the ball: celebrates when your team scores (donuts, spins, flips), coasts when you concede.");
     if (ui_check("Human air roll (hold)", "nn_hold", "Holds air roll in one direction through the aerial like a player holding the air-roll button, steering on top. Lets go before landing (floor, walls, ceiling), when the ball is under its wheels for a flip reset, and just before a touch or musty. Tested even with plain OD_Plus (44.7% vs 43.3% of goals against stock galactus, 4 hours of sim games).")) {
         ind_begin();
         ui_slider("Let go before landing", "nn_hold_land", 0.2, 1.2, 0.05, " s", "Stops rolling this long before it touches the floor, a wall or the ceiling, to land on its wheels. 0.3 = more roll (default); 0.6 = stronger (46% vs 37% of goals against stock galactus in testing).");
@@ -3737,6 +3900,21 @@ void draw_toasts() {
     }
 }
 
+void draw_attach_warning() {
+    std::string a = "";
+    std::string b = "";
+    if (!g_attached && g_attach_problem == 1) { a = "odyssey: Rocket League is not running"; b = "start the game, odyssey attaches by itself"; }
+    else if (!g_attached && g_attach_problem == 2) { a = "odyssey: Rocket League found, but its memory can't be read"; b = "close Rocket League and Perception, start Perception first, then the game, then load odyssey"; }
+    else if (!g_attached && g_attach_problem == 4) { a = "odyssey: finding this Rocket League build's offsets"; b = g_rva_msg.size() > 0 ? g_rva_msg + "  (retrying, wait until the main menu has loaded)" : "wait until the main menu has loaded"; }
+    else if (g_attached && g_attach_problem == 3) { a = "odyssey: attached, but no game data"; b = "this Rocket League build is not supported yet (new patch or different version)"; }
+    if (a.size() == 0) return;
+    float64 w = max(tfw(a, g_f_semi), tfw(b, g_f_small)) + 24.0;
+    float64 x = 12.0; float64 y = 40.0;
+    od_panel(x, y, w, 44.0, 1.0);
+    acc_bar(x, y, 2.0, 44.0, 1.0);
+    tf(a, x + 12.0, y + 6.0, M_WARN, g_f_semi);
+    tf(b, x + 12.0, y + 24.0, M_SUB, g_f_small);
+}
 void draw_watermark() {
     if (!S("wm_on")) return;
     std::string st = g_attached ? (valid_ptr(g_ge) ? "in match" : "menu") : "no game";
@@ -4382,6 +4560,7 @@ void od_tick(int64 data) {
     g_draw_ms = g_draw_ms * 0.9 + static_cast<float64>(get_tickcount64() - t0) * 0.1;
     ui_begin();
     if (!g_panic) { draw_watermark(); draw_keybinds(); }
+    draw_attach_warning();
     draw_toasts();
     draw_menu();
     ui_end();

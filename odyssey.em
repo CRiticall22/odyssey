@@ -2086,10 +2086,6 @@ void brain_fetch_routine(int64 data) {
     g_bf_done = true;
 }
 
-void brain_fetch_start() {
-    g_bf_routine = register_routine(reinterpret_cast<int64>(brain_fetch_routine), 0);
-}
-
 std::string g_force_key = "";
 bool key_held(const std::string& k) {
     if (g_force_key.size() > 0) return g_force_key == k;
@@ -4027,7 +4023,7 @@ int64 main() {
     register_routine(reinterpret_cast<int64>(od_tick), 0);
     register_routine(reinterpret_cast<int64>(od_attach), 0);
     register_routine(reinterpret_cast<int64>(bot_routine), 0);
-    brain_fetch_start();
+    g_bf_routine = register_routine(reinterpret_cast<int64>(brain_fetch_routine), 0);
     toast("odyssey loaded  |  insert for the menu");
     println("[odyssey] v0.6 loaded - INSERT opens the menu");
     return 1;

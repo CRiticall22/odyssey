@@ -4097,7 +4097,7 @@ void draw_menu() {
 
     float64 fy = wy + H - FOOT_H;
     rr(wx + RAIL_W + 1.0, fy, W - RAIL_W - 2.0, 1.0, M_LINE, 0.0);
-    tf("v0.7", wx + RAIL_W + 14.0, fy + 5.0, M_DIM, g_f_mono_s);
+    tf("v0.8", wx + RAIL_W + 14.0, fy + 5.0, M_DIM, g_f_mono_s);
     bool inm = valid_ptr(g_ge);
     color stc = g_attached ? (inm ? M_OK : M_ACC) : M_WARN;
     std::string sts = g_attached ? (inm ? "in match" : "attached") : "waiting for game";
@@ -4613,7 +4613,7 @@ int64 main() {
     register_routine(reinterpret_cast<int64>(bot_routine), 0);
     g_bf_routine = register_routine(reinterpret_cast<int64>(brain_fetch_routine), 0);
     toast("odyssey loaded  |  insert for the menu");
-    println("[odyssey] v0.7 loaded - INSERT opens the menu");
+    println("[odyssey] v0.8 loaded - INSERT opens the menu");
     return 1;
 }
 

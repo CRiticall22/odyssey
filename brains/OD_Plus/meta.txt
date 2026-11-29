@@ -1,0 +1,8 @@
+kind=galactus
+chunks=6
+floats=5617754
+sizes=258,1024,1024,1024,1024,1024,1024,90
+note=galactus_plus v2 (PPO it~1130 w/ galactus leash): roll reversals 5% vs 20%, more grounded, 66-76 vs galactus over 100 min 2v2 sim
+probe_best=48
+probe_logit=0.782158
+probe_l0=0.654240

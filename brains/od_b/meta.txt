@@ -1,0 +1,8 @@
+kind=od_b
+chunks=4
+floats=3821370
+sizes=225,960,960,960,800,640,640,90
+note=second model
+probe_best=5
+probe_logit=0.464224
+probe_l0=-0.526826

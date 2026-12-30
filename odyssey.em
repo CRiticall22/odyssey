@@ -3260,7 +3260,11 @@ void style_load() {
     if (g_st_loaded) return;
     g_st_loaded = true;
     std::vector<std::string> v = split(file_read(STYLE_FILE), ",");
-    if (v.size() < 12) return;
+    if (v.size() < 12) {
+        std::vector<float64> avg = {0.09, 0.20, -0.46, -0.36, 0.32, 0.54};
+        for (int64 k = 0; k < 6; k++) { g_st_n[k] = 20.0; g_st_r[k] = avg[k] * 20.0; }
+        return;
+    }
     for (int64 k = 0; k < 6; k++) { g_st_n[k] = std::stod(v[k]); g_st_r[k] = std::stod(v[k + 6]); }
 }
 void style_score(float64 r, float64 weight) {

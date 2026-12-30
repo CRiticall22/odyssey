@@ -3314,42 +3314,11 @@ bool ch_agree(int64 a, int64 b) {
 }
 
 bool ch_pick(std::vector<float32>& o, int64 tk) {
-    if (!g_ch_ready || !S("nn_mix")) { g_ch_on = false; nn_logits(o); return false; }
-    style_load();
-    bool fresh = tk - g_st_tk > 60 || tk < g_st_tk;
-    g_st_tk = tk;
-    float64 x = static_cast<float64>(o[72]) * 5000.0; float64 y = static_cast<float64>(o[73]) * 5000.0; float64 z = static_cast<float64>(o[74]) * 5000.0;
-    float64 bd = sqrt(x * x + y * y + z * z);
-    V3 bp = v3(static_cast<float64>(o[0]) * 5000.0, static_cast<float64>(o[1]) * 5000.0, static_cast<float64>(o[2]) * 5000.0);
-    V3 bv = v3(static_cast<float64>(o[3]) * 2300.0, static_cast<float64>(o[4]) * 2300.0, static_cast<float64>(o[5]) * 2300.0);
-    if (!fresh && min(bd, g_st_bd) < 260.0) {
-        V3 dv = vsub(bv, g_st_bv); dv.z = dv.z + 650.0 * 8.0 / 120.0;
-        if (vlen(dv) > 250.0) style_score(clamp(vdot(dv, vnorm(vsub(v3(0.0, 5120.0, 320.0), bp))) / 1500.0, -1.0, 1.0), 1.0);
-    }
-    g_st_bv = bv; g_st_bd = bd;
-
-    bool ground = o[79] > 0.5f;
-    bool takeoff = !fresh && !ground && !g_st_air && bp.z > 400.0 && bd < 2500.0;
-    if (ground) g_st_air = false;
-    if (takeoff) { g_st_air = true; g_st_sit = 0; }
-    if (tk < g_ch_switch_tk) g_ch_switch_tk = -100000;
-    bool calm = ground && !fresh && bd > 1000.0 && g_gal_applied[5] < 0.5 && g_gal_applied[7] < 0.5 && tk - g_ch_switch_tk >= 480;
-    bool want = g_ch_on;
-    if (calm) {
-        int64 sit = bp.z > 400.0 && bd < 2500.0 ? 0 : (bp.y < 0.0 ? 1 : 2);
-        if (sit != 0) g_st_sit = sit;
-        want = (sit == 0 && bp.y > 0.0 && g_gal_self_boost > 35.0) || style_best(sit);
-    }
-    if (want != g_ch_on) {
-        if (g_ch_on) ch_logits(o); else nn_logits(o);
-        int64 ca = ch_top();
-        if (want) ch_logits(o); else nn_logits(o);
-        int64 na = ch_top();
-        if (ch_agree(ca, na)) { g_ch_on = want; g_ch_switch_tk = tk; g_ch_switches++; return g_ch_on; }
-    }
-    if (g_ch_on) ch_logits(o);
+    bool use = g_ch_ready && S("nn_mix");
+    if (use != g_ch_on) { g_ch_on = use; g_ch_switches++; }
+    if (use) ch_logits(o);
     else nn_logits(o);
-    return g_ch_on;
+    return use;
 }
 
 int64 g_gal_pending = -1;

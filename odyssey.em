@@ -80,7 +80,8 @@ std::vector<uint64> CL_OFF = {0x47c, 0x488, 0x490, 0x7d4, 0x9e0, 0x9ec, 0x9f0, 0
 
 uint64 RVA_GNAMES   = 0x2476938;
 uint64 RVA_GOBJECTS = 0x2476980;
-uint64 RVA_GENGINE  = 0x2480230;
+uint64 RVA_GENGINE  = 0x24cb7d8;
+std::vector<uint64> g_eng_cands;
 const uint64 O_NAME = 0x48;  const uint64 O_CLASS = 0x50;
 
 std::unordered_map<std::string, float64> g_set;
@@ -149,7 +150,7 @@ void init_settings() {
     def("wd_on", 0.0); def("wd_key", 5.0); defr("wd_lead", 45.0, 10.0, 120.0);
     def("bt_marker", 1.0);
     def_col("ui_acc", 251.0 / 255.0, 142.0 / 255.0, 142.0 / 255.0, 1.0); def("ui_rainbow", 0.0); def("mmr_on", 0.0); def("mx_dev", 0.0); def("mx_veg", 0.0); def("mx_pig", 0.0); def("mx_skip", 0.0); def("cl_on", 0.0); def("cl_all", 0.0); def("cl_saves", 0.0); def("cl_demos", 0.0); def("cl_post", 0.0); def("hm_on", 0.0); def("hm_cam", 1.0); def("hm_cam_key", 32.0); def("hm_chat", 1.0); def("hm_chat_pct", 35.0); def("hm_gg", 1.0); def("duo_on", 0.0); def("duo_celebrate", 1.0); def("stage_on", 1.0); def("live_on", 0.0); def("df_on", 0.0); def("df_region", 0.0); def("df_pl", 1.0); def("df_name", 1.0); def("df_toast", 1.0); def("df_panel", 0.0); def("mx_skipkey", 32.0); def("df_tab", 0.0); def("mc_on", 0.0); def("fp_speed", 0.0); defr("fp_speed_v", 0.4, 0.05, 3.0); def("fp_speed_key", 0.0); def("fp_bgrav", 0.0); defr("fp_bgrav_v", 0.3, -2.0, 5.0); def("fp_cgrav", 0.0); defr("fp_cgrav_v", 0.5, -2.0, 5.0); def("fp_freeze", 0.0); def("fp_freeze_key", 70.0); defr("mc_fov", 125.0, 30.0, 170.0); defr("mc_dist", 320.0, 50.0, 3000.0); defr("mc_height", 110.0, 0.0, 2000.0); defr("mc_angle", -4.0, -89.0, 89.0); def("mmr_tab", 0.0); def("mmr_cars", 0.0); def("ui_scale", 1.0); def("wm_on", 1.0); def("kb_on", 1.0); def("kb_x", 0.8); def("kb_y", 6.0); def("bs_on", 1.0); def("bs_diag", 0.0);
-    def("nn_on", 0.0); def("nn_key", 86.0); def("nn_toggle", 0.0); def("nn_brain", -1.0); def("nn_mirror", 0.0); def("nn_ghost", 1.0); def("nn_hud", 1.0); def("nn_hold", 0.0); def("nn_mavg", 1.0); def("nn_sfko", 1.0); def("nn_tiebreak", 1.0); def("nn_steady", 0.0); def("nn_cele", 1.0); def("ko_pad", 0.0); def("ko_5050", 1.0); defr("ko_5050_t", 0.14, 0.08, 0.35); def("nn_double", 0.0); def("nn_breezi", 0.0); def("tm_on", 0.0); defr("tm_port", 47321.0, 1024.0, 65535.0); defr("nn_bz_pct", 30.0, 0.0, 100.0); defr("nn_bz_time", 1.6, 0.5, 4.0); defr("nn_bz_settle", 0.35, 0.1, 2.0); defr("nn_double_pct", 40.0, 0.0, 100.0); defr("nn_smooth", 0.0, 0.0, 10.0); defr("nn_hold_land", 0.3, 0.2, 1.2); defr("nn_hold_ball", 0.3, 0.1, 1.0); defr("nn_hold_near", 120.0, 50.0, 400.0);
+    def("nn_on", 0.0); def("nn_key", 86.0); def("nn_toggle", 0.0); def("nn_brain", -1.0); def("nn_mirror", 0.0); def("nn_ghost", 1.0); def("nn_hud", 1.0); def("nn_hold", 0.0); def("nn_mavg", 1.0); def("nn_mix", 1.0); def("nn_aircalm", 1.0); defr("nn_aircalm_m", 0.6, 0.0, 3.0); def("nn_sfko", 1.0); def("nn_tiebreak", 1.0); def("nn_steady", 0.0); def("nn_cele", 1.0); def("ko_pad", 0.0); def("ko_5050", 1.0); defr("ko_5050_t", 0.14, 0.08, 0.35); def("nn_double", 0.0); def("nn_breezi", 0.0); def("tm_on", 0.0); defr("tm_port", 47321.0, 1024.0, 65535.0); defr("nn_bz_pct", 30.0, 0.0, 100.0); defr("nn_bz_time", 1.6, 0.5, 4.0); defr("nn_bz_settle", 0.35, 0.1, 2.0); defr("nn_double_pct", 40.0, 0.0, 100.0); defr("nn_smooth", 0.0, 0.0, 10.0); defr("nn_hold_land", 0.3, 0.2, 1.2); defr("nn_hold_ball", 0.3, 0.1, 1.0); defr("nn_hold_near", 120.0, 50.0, 400.0);
     def("sg_pitch", -1.0); def("sg_yaw", 1.0); def("sg_roll", -1.0);
     def("dbg", 0.0);
 }
@@ -236,6 +237,16 @@ float64 ping_ms() {
 };
 
 bool valid_ptr(uint64 p) { return p > 0x10000 && p < 0x7FFFFFFFFFFF; }
+uint64 g_img_size = 0;
+int64 g_w_blocked = 0;
+bool safe_w(uint64 a) {
+    if (!valid_ptr(a)) { g_w_blocked++; return false; }
+    uint64 sz = g_img_size > 0 ? g_img_size : 0x8000000;
+    if (g_base == 0 || (a + 8 > g_base && a < g_base + sz)) { g_w_blocked++; return false; }
+    return true;
+}
+void wsf32(uint64 a, float32 v) { if (safe_w(a)) g_g.wf32(a, v); }
+void wsu32(uint64 a, uint32 v) { if (safe_w(a)) g_g.wu32(a, v); }
 int64 now_ms() { return perf_time() * 1000 / perf_frequency(); }
 
 struct CarS {
@@ -619,6 +630,19 @@ std::string name_of(uint64 gn, int32 idx) {
     for (int64 k = 0; k < w.size(); k++) s += chr(static_cast<int64>(w[k]) & 0x7F);
     return s;
 }
+uint64 g_pc_ok = 0;
+bool is_pc_obj(uint64 pc) {
+    if (!safe_w(pc)) return false;
+    if (pc == g_pc_ok) return true;
+    uint64 cls = g_g.ru64(pc + O_CLASS);
+    if (!valid_ptr(cls)) return false;
+    uint64 gn = g_g.ru64(g_base + RVA_GNAMES);
+    if (!valid_ptr(gn)) return false;
+    std::string nm = name_of(gn, g_g.r32(cls + O_NAME));
+    if (nm.find("PlayerController") < 0) return false;
+    g_pc_ok = pc;
+    return true;
+}
 std::string g_off_msg = "";
 uint64 g_off_base = 0;
 std::unordered_map<std::string, bool> g_want;
@@ -992,29 +1016,29 @@ bool user_boost() { return (user_flags() & 0x10u) != 0; }
 bool user_hb() { return (user_flags() & 0x20u) != 0; }
 void ov_write(Ctl c) {
     uint64 o = g_pc + PCTA_OVERRIDE;
-    g_g.wf32(o, static_cast<float32>(clamp(c.th, -1.0, 1.0)));
-    g_g.wf32(o + 4, static_cast<float32>(clamp(c.st, -1.0, 1.0)));
-    g_g.wf32(o + 8, static_cast<float32>(clamp(c.pi, -1.0, 1.0)));
-    g_g.wf32(o + 12, static_cast<float32>(clamp(c.ya, -1.0, 1.0)));
-    g_g.wf32(o + 16, static_cast<float32>(clamp(c.ro, -1.0, 1.0)));
-    g_g.wf32(o + 20, static_cast<float32>(clamp(c.df, -1.0, 1.0)));
-    g_g.wf32(o + 24, static_cast<float32>(clamp(c.dr, -1.0, 1.0)));
+    wsf32(o, static_cast<float32>(clamp(c.th, -1.0, 1.0)));
+    wsf32(o + 4, static_cast<float32>(clamp(c.st, -1.0, 1.0)));
+    wsf32(o + 8, static_cast<float32>(clamp(c.pi, -1.0, 1.0)));
+    wsf32(o + 12, static_cast<float32>(clamp(c.ya, -1.0, 1.0)));
+    wsf32(o + 16, static_cast<float32>(clamp(c.ro, -1.0, 1.0)));
+    wsf32(o + 20, static_cast<float32>(clamp(c.df, -1.0, 1.0)));
+    wsf32(o + 24, static_cast<float32>(clamp(c.dr, -1.0, 1.0)));
     uint32 bits = 0;
     if (c.hb) bits = bits | 0x1u;
     if (c.jump) bits = bits | 0x2u;
     if (c.boost) bits = bits | 0xCu;
-    g_g.wu32(o + 0x1C, bits);
+    wsu32(o + 0x1C, bits);
     uint32 f = g_g.ru32(g_pc + PCTA_FLAGS);
-    if ((f & 0x4u) == 0) g_g.wu32(g_pc + PCTA_FLAGS, f | 0x4u);
+    if ((f & 0x4u) == 0) wsu32(g_pc + PCTA_FLAGS, f | 0x4u);
     g_ov_on = true;
 }
 void ov_release() {
     if (!g_ov_on) return;
     if (valid_ptr(g_pc)) {
         uint64 o = g_pc + PCTA_OVERRIDE;
-        for (int64 i = 0; i < 7; i++) g_g.wf32(o + static_cast<uint64>(i) * 4, 0.0f);
-        g_g.wu32(o + 0x1C, 0);
-        g_g.wu32(g_pc + PCTA_FLAGS, g_g.ru32(g_pc + PCTA_FLAGS) & ~0x4u);
+        for (int64 i = 0; i < 7; i++) wsf32(o + static_cast<uint64>(i) * 4, 0.0f);
+        wsu32(o + 0x1C, 0);
+        wsu32(g_pc + PCTA_FLAGS, g_g.ru32(g_pc + PCTA_FLAGS) & ~0x4u);
     }
     g_ov_on = false;
 }
@@ -2555,6 +2579,26 @@ int64 nn_argmax_roll(std::vector<bool>& mask, bool ground, float64 prev_roll, fl
     return best;
 }
 
+bool nn_reverses(int64 j) {
+    for (int64 k = 2; k < 5; k++) {
+        float64 a = g_lut[j * 8 + k]; float64 b = g_gal_applied[k];
+        if (a * b < 0.0) return true;
+    }
+    return false;
+}
+int64 nn_air_calm(std::vector<bool>& mask, int64 act, float64 margin) {
+    if (g_lut.size() != 720 || !nn_reverses(act)) return act;
+    float64 top = static_cast<float64>(g_nn_b[act]);
+    int64 alt = -1;
+    for (int64 j = 0; j < 90; j++) {
+        if (!mask[j] || nn_reverses(j)) continue;
+        if ((g_lut[j * 8 + 5] > 0.5) != (g_lut[act * 8 + 5] > 0.5) || (g_lut[j * 8 + 6] > 0.5) != (g_lut[act * 8 + 6] > 0.5)) continue;
+        float64 l = static_cast<float64>(g_nn_b[j]);
+        if (l < top - margin) continue;
+        if (alt < 0 || l > static_cast<float64>(g_nn_b[alt])) alt = j;
+    }
+    return alt >= 0 ? alt : act;
+}
 std::string g_nn_roll_state = "";
 bool gal_near_surface(std::vector<float32>& o, float64 d) {
     if (o.size() != 258) return false;
@@ -3253,8 +3297,20 @@ void style_goal(float64 ball_y, int64 team, int64 tk) {
     style_score(ours ? 1.0 : -1.0, 3.0);
 }
 
+int64 ch_top() {
+    int64 best = 0;
+    for (int64 j = 1; j < 90; j++) if (g_nn_b[j] > g_nn_b[best]) best = j;
+    return best;
+}
+bool ch_agree(int64 a, int64 b) {
+    if (g_lut.size() != 720) return false;
+    int64 x = a * 8; int64 y = b * 8;
+    for (int64 k = 5; k < 8; k++) if ((g_lut[x + k] > 0.5) != (g_lut[y + k] > 0.5)) return false;
+    return abs(g_lut[x] - g_lut[y]) <= 1.0 && abs(g_lut[x + 1] - g_lut[y + 1]) <= 1.0;
+}
+
 bool ch_pick(std::vector<float32>& o, int64 tk) {
-    if (!g_ch_ready) { g_ch_on = false; nn_logits(o); return false; }
+    if (!g_ch_ready || !S("nn_mix")) { g_ch_on = false; nn_logits(o); return false; }
     style_load();
     bool fresh = tk - g_st_tk > 60 || tk < g_st_tk;
     g_st_tk = tk;
@@ -3270,15 +3326,22 @@ bool ch_pick(std::vector<float32>& o, int64 tk) {
 
     bool ground = o[79] > 0.5f;
     bool takeoff = !fresh && !ground && !g_st_air && bp.z > 400.0 && bd < 2500.0;
-    bool between = ground && bd > 1000.0 && tk - g_ch_switch_tk >= 240;
-    if (tk < g_ch_switch_tk) g_ch_switch_tk = -100000;
     if (ground) g_st_air = false;
-    if (takeoff) g_st_air = true;
-    if (takeoff || between) {
-        g_st_sit = takeoff ? 0 : (bp.y < 0.0 ? 1 : 2);
-        bool reset_chance = takeoff && bp.z > 600.0 && bp.y > 0.0 && g_gal_self_boost > 35.0;
-        bool want = reset_chance || style_best(g_st_sit);
-        if (want != g_ch_on) { g_ch_on = want; g_ch_switch_tk = tk; g_ch_switches++; }
+    if (takeoff) { g_st_air = true; g_st_sit = 0; }
+    if (tk < g_ch_switch_tk) g_ch_switch_tk = -100000;
+    bool calm = ground && !fresh && bd > 1000.0 && g_gal_applied[5] < 0.5 && g_gal_applied[7] < 0.5 && tk - g_ch_switch_tk >= 480;
+    bool want = g_ch_on;
+    if (calm) {
+        int64 sit = bp.z > 400.0 && bd < 2500.0 ? 0 : (bp.y < 0.0 ? 1 : 2);
+        if (sit != 0) g_st_sit = sit;
+        want = (sit == 0 && bp.y > 0.0 && g_gal_self_boost > 35.0) || style_best(sit);
+    }
+    if (want != g_ch_on) {
+        if (g_ch_on) ch_logits(o); else nn_logits(o);
+        int64 ca = ch_top();
+        if (want) ch_logits(o); else nn_logits(o);
+        int64 na = ch_top();
+        if (ch_agree(ca, na)) { g_ch_on = want; g_ch_switch_tk = tk; g_ch_switches++; return g_ch_on; }
     }
     if (g_ch_on) ch_logits(o);
     else nn_logits(o);
@@ -3357,6 +3420,7 @@ std::string nn_tick(Me& m, int64 now, Ctl& c) {
             g_nn_near_ball = why_ball == "reset" || why_ball == "ball";
             float64 tb = S("nn_tiebreak") ? (mirrored ? 0.5 : 0.25) : 0.0;
             int64 act = nn_argmax_roll(mk, g_gal_self_ground, g_gal_applied[4], (use_b || landing_soon || low || g_nn_near_ball) ? 0.0 : tb);
+            if (!g_gal_self_ground && !g_nn_near_ball && S("nn_aircalm")) act = nn_air_calm(mk, act, gv("nn_aircalm_m"));
             if (S("nn_hold")) act = nn_hold_roll(o, mk, act, g_gal_applied[4], gv("nn_hold_land"), gv("nn_hold_ball"));
             if (tm_live()) nn_note_confidence(mk, act);
             if (g_nn_action < 0) { g_nn_action = act; for (int64 k = 0; k < 8; k++) g_gal_applied[k] = g_lut[act * 8 + k]; }
@@ -3659,7 +3723,7 @@ void mx_set(uint64 vals, int64 k, bool on) {
     if (g_g.ru8(a) != ASV_BOOL) return;
     uint32 v = g_g.ru32(a + 4);
     bool cur = (v & 1) != 0;
-    if (cur != on) g_g.wu32(a + 4, on ? (v | 1) : (v & 0xFFFFFFFE));
+    if (cur != on) wsu32(a + 4, on ? (v | 1) : (v & 0xFFFFFFFE));
 }
 
 void mx_service(int64 now) {
@@ -3721,9 +3785,9 @@ void mc_restore() {
     if (!g_mc_saved) return;
     if (valid_ptr(g_mc_cam) && valid_ptr(g_mc_csa) && g_g.ru64(g_mc_cam + HM_CAM_CSA) == g_mc_csa) {
         for (int64 i = 0; i < 4; i++) {
-            g_g.wf32(g_mc_csa + CSA_PROFILE + MC_VAL[i], static_cast<float32>(g_mc_orig_val[i]));
-            g_g.wf32(g_mc_cam + MC_LIM[i], static_cast<float32>(g_mc_orig_lo[i]));
-            g_g.wf32(g_mc_cam + MC_LIM[i] + 4, static_cast<float32>(g_mc_orig_hi[i]));
+            wsf32(g_mc_csa + CSA_PROFILE + MC_VAL[i], static_cast<float32>(g_mc_orig_val[i]));
+            wsf32(g_mc_cam + MC_LIM[i], static_cast<float32>(g_mc_orig_lo[i]));
+            wsf32(g_mc_cam + MC_LIM[i] + 4, static_cast<float32>(g_mc_orig_hi[i]));
         }
     }
     g_mc_saved = false; g_mc_cam = 0; g_mc_csa = 0;
@@ -3748,10 +3812,10 @@ void mc_service(int64 now) {
         g_mc_cam = cam; g_mc_csa = csa; g_mc_saved = true;
     }
     for (int64 i = 0; i < 4; i++) {
-        g_g.wf32(cam + MC_LIM[i], static_cast<float32>(MC_WIDE_LO[i]));
-        g_g.wf32(cam + MC_LIM[i] + 4, static_cast<float32>(MC_WIDE_HI[i]));
+        wsf32(cam + MC_LIM[i], static_cast<float32>(MC_WIDE_LO[i]));
+        wsf32(cam + MC_LIM[i] + 4, static_cast<float32>(MC_WIDE_HI[i]));
         float64 want = clamp(gv(MC_KEY[i]), MC_WIDE_LO[i], MC_WIDE_HI[i]);
-        if (abs(g_g.rf32(csa + CSA_PROFILE + MC_VAL[i]) - want) > 0.01) g_g.wf32(csa + CSA_PROFILE + MC_VAL[i], static_cast<float32>(want));
+        if (abs(g_g.rf32(csa + CSA_PROFILE + MC_VAL[i]) - want) > 0.01) wsf32(csa + CSA_PROFILE + MC_VAL[i], static_cast<float32>(want));
     }
 }
 
@@ -3771,11 +3835,11 @@ std::unordered_map<uint64, bool> g_fp_is_fpcar;
 
 void fp_release() {
     if (valid_ptr(g_fp_wi)) {
-        if (g_fp_speed_set) g_g.wf32(g_fp_wi + WI_TIMEDIL, 1.0f);
-        if (g_fp_frozen) g_g.wu32(g_fp_wi + WI_FLAGS, g_g.ru32(g_fp_wi + WI_FLAGS) & ~WI_PLAYERSONLY);
+        if (g_fp_speed_set) wsf32(g_fp_wi + WI_TIMEDIL, 1.0f);
+        if (g_fp_frozen) wsu32(g_fp_wi + WI_FLAGS, g_g.ru32(g_fp_wi + WI_FLAGS) & ~WI_PLAYERSONLY);
     }
-    if (g_fp_bg_set && valid_ptr(g_fp_ball)) g_g.wf32(g_fp_ball + PAWN_GRAVSCALE, 1.0f);
-    if (g_fp_cg_set && valid_ptr(g_fp_car)) g_g.wf32(g_fp_car + PAWN_GRAVSCALE, 1.0f);
+    if (g_fp_bg_set && valid_ptr(g_fp_ball)) wsf32(g_fp_ball + PAWN_GRAVSCALE, 1.0f);
+    if (g_fp_cg_set && valid_ptr(g_fp_car)) wsf32(g_fp_car + PAWN_GRAVSCALE, 1.0f);
     g_fp_speed_set = false; g_fp_bg_set = false; g_fp_cg_set = false; g_fp_frozen = false; g_fp_freeze_on = false;
     g_fp_wi = 0; g_fp_ball = 0; g_fp_car = 0;
 }
@@ -3809,29 +3873,29 @@ void fp_service(int64 now) {
         bool hold = static_cast<int64>(gv("fp_speed_key")) > 0;
         bool active = !hold || key_raw_down(static_cast<int64>(gv("fp_speed_key")));
         float32 sp = static_cast<float32>(active ? clamp(gv("fp_speed_v"), 0.05, 3.0) : 1.0);
-        if (abs(g_g.rf32(wi + WI_TIMEDIL) - sp) > 0.001) g_g.wf32(wi + WI_TIMEDIL, sp);
+        if (abs(g_g.rf32(wi + WI_TIMEDIL) - sp) > 0.001) wsf32(wi + WI_TIMEDIL, sp);
         g_fp_speed_set = true;
-    } else if (g_fp_speed_set) { g_g.wf32(wi + WI_TIMEDIL, 1.0f); g_fp_speed_set = false; }
+    } else if (g_fp_speed_set) { wsf32(wi + WI_TIMEDIL, 1.0f); g_fp_speed_set = false; }
 
     if (S("fp_bgrav") && valid_ptr(ball)) {
         float32 g = static_cast<float32>(clamp(gv("fp_bgrav_v"), -2.0, 5.0));
-        if (abs(g_g.rf32(ball + PAWN_GRAVSCALE) - g) > 0.001) g_g.wf32(ball + PAWN_GRAVSCALE, g);
+        if (abs(g_g.rf32(ball + PAWN_GRAVSCALE) - g) > 0.001) wsf32(ball + PAWN_GRAVSCALE, g);
         g_fp_bg_set = true;
-    } else if (g_fp_bg_set) { if (valid_ptr(ball)) g_g.wf32(ball + PAWN_GRAVSCALE, 1.0f); g_fp_bg_set = false; }
+    } else if (g_fp_bg_set) { if (valid_ptr(ball)) wsf32(ball + PAWN_GRAVSCALE, 1.0f); g_fp_bg_set = false; }
 
     if (S("fp_cgrav")) {
         float32 g = static_cast<float32>(clamp(gv("fp_cgrav_v"), -2.0, 5.0));
-        if (abs(g_g.rf32(g_car + PAWN_GRAVSCALE) - g) > 0.001) g_g.wf32(g_car + PAWN_GRAVSCALE, g);
+        if (abs(g_g.rf32(g_car + PAWN_GRAVSCALE) - g) > 0.001) wsf32(g_car + PAWN_GRAVSCALE, g);
         g_fp_cg_set = true;
-    } else if (g_fp_cg_set) { g_g.wf32(g_car + PAWN_GRAVSCALE, 1.0f); g_fp_cg_set = false; }
+    } else if (g_fp_cg_set) { wsf32(g_car + PAWN_GRAVSCALE, 1.0f); g_fp_cg_set = false; }
 
     if (S("fp_freeze")) {
         if (edge) g_fp_freeze_on = !g_fp_freeze_on;
     } else g_fp_freeze_on = false;
     uint32 fl = g_g.ru32(wi + WI_FLAGS);
     bool is_frozen = (fl & WI_PLAYERSONLY) != 0;
-    if (g_fp_freeze_on && !is_frozen) { g_g.wu32(wi + WI_FLAGS, fl | WI_PLAYERSONLY); g_fp_frozen = true; }
-    if (!g_fp_freeze_on && g_fp_frozen) { g_g.wu32(wi + WI_FLAGS, fl & ~WI_PLAYERSONLY); g_fp_frozen = false; }
+    if (g_fp_freeze_on && !is_frozen) { wsu32(wi + WI_FLAGS, fl | WI_PLAYERSONLY); g_fp_frozen = true; }
+    if (!g_fp_freeze_on && g_fp_frozen) { wsu32(wi + WI_FLAGS, fl & ~WI_PLAYERSONLY); g_fp_frozen = false; }
     g_fp_status = g_fp_freeze_on ? "world frozen" : "active in free play";
 }
 
@@ -3919,7 +3983,7 @@ bool as_find() {
 void as_set_save(bool on) {
     uint32 f = g_g.ru32(g_as_save + PGS_FLAGS);
     bool cur = (f & PGS_AUTOSKIP) != 0;
-    if (cur != on) g_g.wu32(g_as_save + PGS_FLAGS, on ? (f | PGS_AUTOSKIP) : (f & ~PGS_AUTOSKIP));
+    if (cur != on) wsu32(g_as_save + PGS_FLAGS, on ? (f | PGS_AUTOSKIP) : (f & ~PGS_AUTOSKIP));
 }
 
 uint64 as_my_pri() {
@@ -3933,7 +3997,7 @@ void as_restore() {
     g_as_orig = -1;
     if (g_as_pri_orig >= 0 && valid_ptr(g_as_pri) && as_my_pri() == g_as_pri) {
         uint32 pf = g_g.ru32(g_as_pri + PRI_FLAGS);
-        g_g.wu32(g_as_pri + PRI_FLAGS, g_as_pri_orig == 1 ? (pf | PRI_AUTOSKIP) : (pf & ~PRI_AUTOSKIP));
+        wsu32(g_as_pri + PRI_FLAGS, g_as_pri_orig == 1 ? (pf | PRI_AUTOSKIP) : (pf & ~PRI_AUTOSKIP));
     }
     g_as_pri_orig = -1; g_as_pri = 0;
 }
@@ -3964,7 +4028,7 @@ void as_service(int64 now) {
     if (!valid_ptr(g_ge) || pri == 0) { g_as_status = "on — waiting for a match"; return; }
     uint32 pf = g_g.ru32(pri + PRI_FLAGS);
     if (pri != g_as_pri) { g_as_pri = pri; g_as_pri_orig = (pf & PRI_AUTOSKIP) != 0 ? 1 : 0; }
-    if ((pf & PRI_AUTOSKIP) == 0) g_g.wu32(pri + PRI_FLAGS, pf | PRI_AUTOSKIP);
+    if ((pf & PRI_AUTOSKIP) == 0) wsu32(pri + PRI_FLAGS, pf | PRI_AUTOSKIP);
     g_as_status = "on — voting skip every replay";
 }
 
@@ -4629,7 +4693,7 @@ bool rp_tick(Me& m, int64 now, Ctl& c, std::string& st) {
         if (g_rp_moved_t == 0) g_rp_moved_t = now;
         if (now - g_rp_moved_t > 250) g_rp_mode = 0;
     } else if (g_rp_mode == 0) {
-        if (wall && vlen(m.v) > 500.0 && bd > 1200.0) { rp_reset(true); g_rp_mode = 2; }
+        if (S("nn_mix") && wall && vlen(m.v) > 500.0 && bd > 1200.0) { rp_reset(true); g_rp_mode = 2; }
     } else if (g_rp_mode == 2) {
         if (!wall || bd < 900.0) g_rp_mode = 0;
     } else {
@@ -4764,6 +4828,8 @@ void bs_resolve_p2() {
     uint64 lp = g_g.ru64(arr + 8);
     uint64 pc = valid_ptr(lp) ? g_g.ru64(lp + LP_ACTOR) : 0;
     if (!valid_ptr(pc)) return;
+    uint64 c2 = g_g.ru64(pc + O_CLASS);
+    if (!safe_w(pc) || !valid_ptr(c2) || name_of(g_g.ru64(g_base + RVA_GNAMES), g_g.r32(c2 + O_NAME)).find("PlayerController") < 0) return;
     uint64 cls = g_g.ru64(pc + O_CLASS);
     if (!valid_ptr(cls) || g_g.r32(cls + 0x90) < PCTA_SIZE) return;
     uint64 car = g_g.ru64(pc + PCTA_CAR);
@@ -4794,29 +4860,29 @@ bool bs_read_me_car(uint64 car, Me& m) {
 void bs_override_write(uint64 pc, Ctl c, bool want_jump, bool want_boost, bool want_hb) {
     if (!valid_ptr(pc)) return;
     uint64 o = pc + PCTA_OVERRIDE;
-    g_g.wf32(o + 0,  static_cast<float32>(clamp(c.th, -1.0, 1.0)));
-    g_g.wf32(o + 4,  static_cast<float32>(clamp(c.st, -1.0, 1.0)));
-    g_g.wf32(o + 8,  static_cast<float32>(clamp(c.pi, -1.0, 1.0)));
-    g_g.wf32(o + 12, static_cast<float32>(clamp(c.ya, -1.0, 1.0)));
-    g_g.wf32(o + 16, static_cast<float32>(clamp(c.ro, -1.0, 1.0)));
-    g_g.wf32(o + 20, static_cast<float32>(clamp(c.df, -1.0, 1.0)));
-    g_g.wf32(o + 24, static_cast<float32>(clamp(c.dr, -1.0, 1.0)));
+    wsf32(o + 0,  static_cast<float32>(clamp(c.th, -1.0, 1.0)));
+    wsf32(o + 4,  static_cast<float32>(clamp(c.st, -1.0, 1.0)));
+    wsf32(o + 8,  static_cast<float32>(clamp(c.pi, -1.0, 1.0)));
+    wsf32(o + 12, static_cast<float32>(clamp(c.ya, -1.0, 1.0)));
+    wsf32(o + 16, static_cast<float32>(clamp(c.ro, -1.0, 1.0)));
+    wsf32(o + 20, static_cast<float32>(clamp(c.df, -1.0, 1.0)));
+    wsf32(o + 24, static_cast<float32>(clamp(c.dr, -1.0, 1.0)));
     uint32 bits = 0u;
     if (want_hb)    bits = bits | 0x1u;
     if (want_jump)  bits = bits | 0x2u;
     if (want_boost) bits = bits | 0xCu;
-    g_g.wu32(o + 0x1C, bits);
+    wsu32(o + 0x1C, bits);
     uint32 f = g_g.ru32(pc + PCTA_FLAGS);
-    if ((f & 0x4u) == 0) g_g.wu32(pc + PCTA_FLAGS, f | 0x4u);
+    if ((f & 0x4u) == 0) wsu32(pc + PCTA_FLAGS, f | 0x4u);
 }
 
 void bs_override_release(uint64 pc) {
     if (!valid_ptr(pc)) return;
     uint64 o = pc + PCTA_OVERRIDE;
     int64 i = 0;
-    while (i < 7) { g_g.wf32(o + static_cast<uint64>(i) * 4, 0.0f); i = i + 1; }
-    g_g.wu32(o + 0x1C, 0);
-    g_g.wu32(pc + PCTA_FLAGS, g_g.ru32(pc + PCTA_FLAGS) & ~0x4u);
+    while (i < 7) { wsf32(o + static_cast<uint64>(i) * 4, 0.0f); i = i + 1; }
+    wsu32(o + 0x1C, 0);
+    wsu32(pc + PCTA_FLAGS, g_g.ru32(pc + PCTA_FLAGS) & ~0x4u);
 }
 
 std::vector<float64> g_bs_nn_prev     = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
@@ -5379,7 +5445,13 @@ void bot_frame() {
     }
     if (kind < 0 && S("dd_on") && dd_tick(m, now, c)) { st = "demo dodge"; kind = 50; g_bt_on = false; }
     if (kind > 2) ab_reset();
-    if (kind != 40) { g_nn_action = -1; g_nn_dec_tick = -1; g_gal_pending = -1; g_gal_last_tick = -1; for (int64 k = 0; k < 8; k++) g_gal_applied[k] = 0.0; }
+    if (kind != 40) {
+        g_nn_action = -1; g_nn_dec_tick = -1; g_gal_pending = -1; g_gal_last_tick = -1;
+        if (kind > 40) {
+            g_gal_applied[0] = c.th; g_gal_applied[1] = c.st; g_gal_applied[2] = c.pi; g_gal_applied[3] = c.ya; g_gal_applied[4] = c.ro;
+            g_gal_applied[5] = c.jump ? 1.0 : 0.0; g_gal_applied[6] = c.boost ? 1.0 : 0.0; g_gal_applied[7] = c.hb ? 1.0 : 0.0;
+        } else for (int64 k = 0; k < 8; k++) g_gal_applied[k] = 0.0;
+    }
     if (m.ground) g_wd_phase = 0;
     g_last_kind = kind;
     if (kind < 0) {
@@ -5486,7 +5558,10 @@ bool rva_scan(uint64 b) {
     }
     if (eng == 0) { g_rva_msg = "game engine not found (still loading?)"; return false; }
     uint64 f_eng = 0;
-    for (int64 o = 0; o + 8 <= static_cast<int64>(d_size) && f_eng == 0; o += 8) if (buf_u64(buf, o) == eng) f_eng = d_rva + static_cast<uint64>(o);
+    g_eng_cands.clear();
+    for (int64 o = 0; o + 8 <= static_cast<int64>(d_size); o += 8) if (buf_u64(buf, o) == eng) g_eng_cands.push_back(d_rva + static_cast<uint64>(o));
+    for (int64 i = 0; i < g_eng_cands.size(); i++) if (g_eng_cands[i] == RVA_GENGINE) f_eng = RVA_GENGINE;
+    if (f_eng == 0 && g_eng_cands.size() > 0) f_eng = g_eng_cands[g_eng_cands.size() - 1];
     if (f_eng == 0) { g_rva_msg = "engine pointer not found"; return false; }
     RVA_GNAMES = f_gn; RVA_GOBJECTS = f_go; RVA_GENGINE = f_eng;
     g_rva_msg = std::format("offsets found: names +0x{:x} objects +0x{:x} engine +0x{:x}", f_gn, f_go, f_eng);
@@ -5499,6 +5574,8 @@ bool attach_game() {
     if (!g_g.alive()) { g_attach_problem = 1; return false; }
     uint64 b = g_g.base_address();
     if (b == 0 || g_g.ru16(b) != 0x5A4D) { g_attach_problem = 2; return false; }
+    uint64 isz = static_cast<uint64>(g_g.ru32(b + static_cast<uint64>(g_g.ru32(b + 0x3C)) + 0x50));
+    g_img_size = isz >= 0x1000000 && isz <= 0x40000000 ? isz : 0x8000000;
     if (!rva_check(b)) {
         int64 now = get_tickcount64();
         if (now - g_rva_scan_t < 8000) { g_attach_problem = 4; return false; }
@@ -5517,8 +5594,24 @@ bool attach_game() {
     g_attached = true;
     return true;
 }
+uint64 g_eng_ok = 0;
+bool eng_good(uint64 e) {
+    if (!valid_ptr(e)) return false;
+    if (e == g_eng_ok) return true;
+    uint64 gn = g_g.ru64(g_base + RVA_GNAMES);
+    if (!valid_ptr(gn) || cls_name(gn, e).find("GameEngine") < 0) return false;
+    g_eng_ok = e;
+    return true;
+}
 void resolve_ptrs() {
     uint64 eng = g_g.ru64(g_base + RVA_GENGINE);
+    if (!eng_good(eng)) {
+        for (int64 i = 0; i < g_eng_cands.size(); i++) {
+            uint64 e2 = g_g.ru64(g_base + g_eng_cands[i]);
+            if (eng_good(e2)) { RVA_GENGINE = g_eng_cands[i]; eng = e2; println(std::format("[odyssey] engine pointer switched to +0x{:x}", RVA_GENGINE)); break; }
+        }
+        if (!eng_good(eng)) eng = 0;
+    }
     if (!valid_ptr(eng)) {
         if (g_noeng_since == 0) g_noeng_since = get_tickcount64();
         else {
@@ -5528,6 +5621,7 @@ void resolve_ptrs() {
     } else { g_noeng_since = 0; g_had_eng = true; if (g_attach_problem == 3) g_attach_problem = 0; }
     uint64 lp = valid_ptr(eng) ? g_g.ru64(g_g.ru64(eng + ENG_GAMEPLAYERS)) : 0;
     uint64 pc = valid_ptr(lp) ? g_g.ru64(lp + LP_ACTOR) : 0;
+    if (!is_pc_obj(pc)) pc = 0;
     uint64 car = 0; uint64 cam = 0; uint64 ge = 0;
     if (valid_ptr(pc)) {
         cam = g_g.ru64(pc + PC_CAMERA);
@@ -5909,7 +6003,7 @@ std::string duo_hash(const std::string& s) {
     return std::format("{:016x}{:016x}", a, b);
 }
 
-bool duo_autopilot_on() { return g_bot_active && g_last_kind == 40; }
+bool duo_autopilot_on() { return g_bot_active && g_last_kind >= 40 && g_last_kind <= 45; }
 void duo_say(const std::string& s) { g_duo_m.lock(); g_duo_status = s; g_duo_m.unlock(); }
 
 void duo_clear(const std::string& why) {
@@ -6398,7 +6492,7 @@ uint64 hm_cam_actor() {
 void hm_cam_set(uint64 cs, bool on) {
     uint32 f = g_g.ru32(cs + HM_CSA_FLAGS);
     uint32 nf = on ? (f | 1u) : (f & 0xFFFFFFFEu);
-    g_g.wu32(cs + HM_CSA_FLAGS, nf | 8u);
+    wsu32(cs + HM_CSA_FLAGS, nf | 8u);
 }
 
 void hm_cam_service(int64 now) {
@@ -8311,12 +8405,10 @@ void page_autopilot(int64 sub) {
     else if (g_nn_list.size() == 0) ui_note("No brains found in rl/brains. Convert a checkpoint with tools/bpk2brain.py.", M_WARN);
     ui_kv("Model", "Odyssey_Model", g_nn_ready ? M_OK : M_MUTED);
     if (g_tm_dev) {
-        ui_note(std::format("{}  |  {} switches", g_ch_failed ? "second model missing" : (g_ch_on ? "second model driving" : "first model driving"), g_ch_switches), g_ch_failed ? M_WARN : M_MUTED);
-        ui_note("learned, first / second model: " + style_line(), M_MUTED);
-        ui_note(std::format("third model {}  |  {} kickoffs, {} wall dashes", g_rp_failed ? "failed to load" : (g_rp_ready ? "ready" : "not loaded"), g_rp_kickoffs, g_rp_dashes), g_rp_failed ? M_WARN : M_MUTED);
+        ui_check("Mix models", "nn_mix", "Kickoffs always use the kickoff model. Off: first model drives the rest. On: second model and wall dashes join in.");
     }
     if (g_nn_status.find("ready") < 0 && g_nn_status.find("loading") < 0) ui_note(g_nn_status, M_WARN);
-    if (ui_button("Rescan folder", g_cx, g_cw, false)) { g_nn_list.clear(); g_nn_failed = ""; toast("rescanning brains"); }
+    if (ui_button("Rescan folder", g_cx, g_cw, false)) { g_nn_failed = ""; nn_scan_brains(); toast(std::format("{} brains found", g_nn_list.size())); }
     g_cy = g_cy + 38.0;
     end_card();
     begin_card("Advanced", 1);
